@@ -1,5 +1,5 @@
 Script : question_4_python/-m pytest -v
-Run at : 2026-12-13 22:04:20 UTC
+Run at : 2026-12-13 22:16:11 UTC
 ==============================================================
 ============================= test session starts ==============================
 platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
@@ -8,46 +8,47 @@ rootdir: /home/user/ads-programmer-assessment/question_4_python
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.15.1, langsmith-0.16.12
-collecting ... collected 36 items
+collecting ... collected 37 items
 
 tests/test_clinical_agent.py::test_routing[Give me the subjects who had Adverse events of Moderate severity.-expected0] PASSED [  2%]
 tests/test_clinical_agent.py::test_routing[Which patients reported Headache?-expected1] PASSED [  5%]
 tests/test_clinical_agent.py::test_routing[Subjects with headaches-expected2] PASSED [  8%]
-tests/test_clinical_agent.py::test_routing[Show me subjects with cardiac adverse events.-expected3] PASSED [ 11%]
+tests/test_clinical_agent.py::test_routing[Show me subjects with cardiac adverse events.-expected3] PASSED [ 10%]
 tests/test_clinical_agent.py::test_routing[Any nervous system disorders?-expected4] PASSED [ 13%]
 tests/test_clinical_agent.py::test_routing[Who experienced Application site pruritus?-expected5] PASSED [ 16%]
-tests/test_clinical_agent.py::test_routing[Which patients reported pruritus?-expected6] PASSED [ 19%]
-tests/test_clinical_agent.py::test_routing[Who had a serious adverse event?-expected7] PASSED [ 22%]
-tests/test_clinical_agent.py::test_routing[Show drug-related adverse events-expected8] PASSED [ 25%]
+tests/test_clinical_agent.py::test_routing[Which patients reported pruritus?-expected6] PASSED [ 18%]
+tests/test_clinical_agent.py::test_routing[Who had a serious adverse event?-expected7] PASSED [ 21%]
+tests/test_clinical_agent.py::test_routing[Show drug-related adverse events-expected8] PASSED [ 24%]
 tests/test_clinical_agent.py::test_routing[Which patients had a fatal outcome?-expected9] PASSED [ 27%]
-tests/test_clinical_agent.py::test_routing[Patients who had moderate vomiting-expected10] PASSED [ 30%]
-tests/test_clinical_agent.py::test_counts_match_pandas PASSED            [ 33%]
-tests/test_clinical_agent.py::test_exact_term_does_not_match_longer_terms PASSED [ 36%]
-tests/test_clinical_agent.py::test_unknown_column_is_rejected PASSED     [ 38%]
-tests/test_clinical_agent.py::test_chain_parses_llm_json_reply PASSED    [ 41%]
-tests/test_clinical_agent.py::test_prompt_contains_schema_and_values PASSED [ 44%]
-tests/test_clinical_agent.py::test_default_llm_selection PASSED          [ 47%]
-tests/test_clinical_agent.py::test_or_means_any_value[Subjects with headache or nausea-AETERM-values0] PASSED [ 50%]
-tests/test_clinical_agent.py::test_or_means_any_value[Who had mild or moderate events?-AESEV-values1] PASSED [ 52%]
-tests/test_clinical_agent.py::test_and_means_same_subject_had_all_values PASSED [ 55%]
-tests/test_clinical_agent.py::test_require_all_combines_with_other_filters PASSED [ 58%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects had diarrhea?-not matched] PASSED [ 61%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Any wibble events?-not matched] PASSED [ 63%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects did not have headache?-negation] PASSED [ 66%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Subjects without headache-negation] PASSED [ 69%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects had stomach ache?-not matched] PASSED [ 72%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Subjects who had a heart attack-not matched] PASSED [ 75%]
-tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Patients with nervous breakdown-not matched] PASSED [ 77%]
-tests/test_clinical_agent.py::test_question_phrasing_is_not_treated_as_unmatched PASSED [ 80%]
-tests/test_clinical_agent.py::test_llm_marking_question_unsupported_is_respected PASSED [ 83%]
-tests/test_clinical_agent.py::test_invented_value_from_llm_is_reported PASSED [ 86%]
-tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Show drug-related and serious events-<lambda>] PASSED [ 88%]
-tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Which subjects had related events and headache?-<lambda>] PASSED [ 91%]
-tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Show drug-related adverse events and their severity-<lambda>] PASSED [ 94%]
-tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Subjects whose outcome was not recovered/not resolved-<lambda>] PASSED [ 97%]
-tests/test_clinical_agent.py::test_drug_related_and_serious_is_two_subjects PASSED [100%]
+tests/test_clinical_agent.py::test_routing[Patients who had moderate vomiting-expected10] PASSED [ 29%]
+tests/test_clinical_agent.py::test_counts_match_pandas PASSED            [ 32%]
+tests/test_clinical_agent.py::test_exact_term_does_not_match_longer_terms PASSED [ 35%]
+tests/test_clinical_agent.py::test_unknown_column_is_rejected PASSED     [ 37%]
+tests/test_clinical_agent.py::test_chain_parses_llm_json_reply PASSED    [ 40%]
+tests/test_clinical_agent.py::test_prompt_contains_schema_and_values PASSED [ 43%]
+tests/test_clinical_agent.py::test_default_llm_selection PASSED          [ 45%]
+tests/test_clinical_agent.py::test_or_means_any_value[Subjects with headache or nausea-AETERM-values0] PASSED [ 48%]
+tests/test_clinical_agent.py::test_or_means_any_value[Who had mild or moderate events?-AESEV-values1] PASSED [ 51%]
+tests/test_clinical_agent.py::test_and_means_same_subject_had_all_values PASSED [ 54%]
+tests/test_clinical_agent.py::test_require_all_combines_with_other_filters PASSED [ 56%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects had diarrhea?-not matched] PASSED [ 59%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Any wibble events?-not matched] PASSED [ 62%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects did not have headache?-negation] PASSED [ 64%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Subjects without headache-negation] PASSED [ 67%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Which subjects had stomach ache?-not matched] PASSED [ 70%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Subjects who had a heart attack-not matched] PASSED [ 72%]
+tests/test_clinical_agent.py::test_unanswerable_question_is_reported_not_guessed[Patients with nervous breakdown-not matched] PASSED [ 75%]
+tests/test_clinical_agent.py::test_question_phrasing_is_not_treated_as_unmatched PASSED [ 78%]
+tests/test_clinical_agent.py::test_llm_marking_question_unsupported_is_respected PASSED [ 81%]
+tests/test_clinical_agent.py::test_invented_value_from_llm_is_reported PASSED [ 83%]
+tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Show drug-related and serious events-<lambda>] PASSED [ 86%]
+tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Which subjects had related events and headache?-<lambda>] PASSED [ 89%]
+tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Show drug-related adverse events and their severity-<lambda>] PASSED [ 91%]
+tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Subjects whose outcome was not recovered/not resolved-<lambda>] PASSED [ 94%]
+tests/test_clinical_agent.py::test_drug_related_and_serious_is_two_subjects PASSED [ 97%]
+tests/test_clinical_agent.py::test_recorded_llm_replies_replay_correctly PASSED [100%]
 
-============================== 36 passed in 1.20s ==============================
+============================== 37 passed in 1.36s ==============================
 
 ==============================================================
 Exit status: 0 (SUCCESS - no errors)

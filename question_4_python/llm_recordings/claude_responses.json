@@ -1,0 +1,29 @@
+{
+  "description": "LLM replies for ClinicalTrialDataAgent, recorded for replay. No paid API key was available, so Claude (Anthropic) acted as the LLM: it was given the exact system prompt below (schema, values in the data, rules, JSON format instructions) and wrote one JSON reply per question. run_recorded_llm.py replays the replies through the agent's own chain (prompt -> chat model -> PydanticOutputParser -> Pandas); only the network call is replaced.",
+  "llm": "Claude (Anthropic), acting as the LLM inside a Claude Code session",
+  "recorded_on": "2026-12-13",
+  "system_prompt_sha256": "f1e47a7120314bda18699461c893b3a66f3d09fccbe43bab88558309b8ed676d",
+  "responses": {
+    "Give me the subjects who had Adverse events of Moderate severity.": "{\"target_column\": \"AESEV\", \"filter_value\": \"MODERATE\"}",
+    "Which patients reported Headache?": "{\"target_column\": \"AETERM\", \"filter_value\": \"HEADACHE\"}",
+    "Show me subjects with cardiac adverse events.": "{\"target_column\": \"AESOC\", \"filter_value\": \"CARDIAC\"}",
+    "Who had a serious adverse event?": "{\"target_column\": \"AESER\", \"filter_value\": \"Y\"}",
+    "Show drug-related adverse events.": "{\"target_column\": \"AEREL\", \"filter_value\": [\"POSSIBLE\", \"PROBABLE\"]}",
+    "Subjects with headaches": "{\"target_column\": \"AETERM\", \"filter_value\": \"HEADACHE\"}",
+    "Patients who had moderate vomiting": "{\"target_column\": \"AETERM\", \"filter_value\": \"VOMITING\", \"additional_filters\": [{\"target_column\": \"AESEV\", \"filter_value\": \"MODERATE\"}]}",
+    "Subjects with headache or nausea": "{\"target_column\": \"AETERM\", \"filter_value\": [\"HEADACHE\", \"NAUSEA\"], \"require_all\": false}",
+    "Subjects with headache and nausea": "{\"target_column\": \"AETERM\", \"filter_value\": [\"HEADACHE\", \"NAUSEA\"], \"require_all\": true}",
+    "Which subjects had diarrhea?": "{\"target_column\": \"AETERM\", \"filter_value\": \"DIARRHOEA\"}",
+    "Which subjects did not have headache?": "{\"target_column\": \"AETERM\", \"filter_value\": \"HEADACHE\", \"unsupported\": \"asks for subjects who did NOT have headache; filters cannot express negation\"}",
+    "Subjects who had a heart attack": "{\"target_column\": \"AETERM\", \"filter_value\": \"MYOCARDIAL INFARCTION\"}",
+    "Which subjects had stomach ache?": "{\"target_column\": \"AETERM\", \"filter_value\": [\"ABDOMINAL PAIN\", \"ABDOMINAL DISCOMFORT\", \"STOMACH DISCOMFORT\"]}",
+    "Did any subject die?": "{\"target_column\": \"AEOUT\", \"filter_value\": \"FATAL\"}",
+    "Show severe AEs during the study": "{\"target_column\": \"AESEV\", \"filter_value\": \"SEVERE\"}",
+    "Which subjects reported nausea in the trial?": "{\"target_column\": \"AETERM\", \"filter_value\": \"NAUSEA\"}",
+    "Which subjects had trouble sleeping?": "{\"target_column\": \"AETERM\", \"filter_value\": \"INSOMNIA\"}",
+    "Subjects with a fast heartbeat": "{\"target_column\": \"AETERM\", \"filter_value\": [\"TACHYCARDIA\", \"SUPRAVENTRICULAR TACHYCARDIA\", \"HEART RATE INCREASED\"]}",
+    "Which subjects had a serious skin problem?": "{\"target_column\": \"AESOC\", \"filter_value\": \"SKIN\", \"additional_filters\": [{\"target_column\": \"AESER\", \"filter_value\": \"Y\"}]}",
+    "Which AEs had no relationship to the study drug?": "{\"target_column\": \"AEREL\", \"filter_value\": \"NONE\"}",
+    "Who had a stroke?": "{\"target_column\": \"AETERM\", \"filter_value\": \"TRANSIENT ISCHAEMIC ATTACK\", \"unsupported\": \"no stroke term exists in the data; the closest, TRANSIENT ISCHAEMIC ATTACK, is not a stroke\"}"
+  }
+}

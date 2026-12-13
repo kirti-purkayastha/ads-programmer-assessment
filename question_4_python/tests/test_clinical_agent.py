@@ -248,3 +248,33 @@ def test_expanded_synonyms_and_values_with_not(agent, ae, question, mask_fn):
 
 def test_drug_related_and_serious_is_two_subjects(agent):
     assert agent.ask("Show drug-related and serious events").n_subjects == 2
+
+
+# --- Recorded replies from a real LLM (see run_recorded_llm.py) ---------------
+def test_recorded_llm_replies_replay_correctly(ae):
+    import hashlib
+
+    from run_recorded_llm import RECORDING, ReplayChatModel
+
+    recording = json.loads(RECORDING.read_text())
+    agent = ClinicalTrialDataAgent(ae, llm=ReplayChatModel(responses=recording["responses"]))
+
+    # the replies were written for exactly this prompt
+    prompt = agent.chain.first.invoke({"question": "x"}).to_messages()[0].content
+    assert hashlib.sha256(prompt.encode()).hexdigest() == recording["system_prompt_sha256"]
+
+    rel = ae.AEREL.isin(["POSSIBLE", "PROBABLE"])
+    expected = {
+        "Which subjects had diarrhea?": ae.AETERM == "DIARRHOEA",
+        "Subjects who had a heart attack": ae.AETERM == "MYOCARDIAL INFARCTION",
+        "Did any subject die?": ae.AEOUT == "FATAL",
+        "Which subjects had trouble sleeping?": ae.AETERM == "INSOMNIA",
+        "Show drug-related adverse events.": rel,
+        "Which subjects had a serious skin problem?": ae.AESOC.str.contains("SKIN")
+        & (ae.AESER == "Y"),
+    }
+    for question, mask in expected.items():
+        assert agent.ask(question).subject_ids == subjects(ae, mask), question
+
+    for question in ["Which subjects did not have headache?", "Who had a stroke?"]:
+        assert agent.ask(question).mapped is False, question

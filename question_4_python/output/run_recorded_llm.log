@@ -1,0 +1,161 @@
+Script : question_4_python/run_recorded_llm.py
+Run at : 2026-12-13 22:16:09 UTC
+==============================================================
+LLM      : Claude (Anthropic), acting as the LLM inside a Claude Code session
+Recorded : 2026-12-13  (system prompt sha256 f1e47a712031..., matches)
+Questions: 21
+
+Q: Give me the subjects who had Adverse events of Moderate severity.
+   LLM JSON : {"target_column":"AESEV","filter_value":"MODERATE"}
+   Filter   : AESEV in ['MODERATE']
+   Unique subjects: 136
+   USUBJIDs : 01-701-1023, 01-701-1047, 01-701-1097, 01-701-1111, 01-701-1115, 01-701-1133, 01-701-1146, 01-701-1148, 01-701-1180, 01-701-1181 ...
+   Mock LLM : 136 subjects
+
+Q: Which patients reported Headache?
+   LLM JSON : {"target_column":"AETERM","filter_value":"HEADACHE"}
+   Filter   : AETERM in ['HEADACHE']
+   Unique subjects: 16
+   USUBJIDs : 01-701-1180, 01-701-1302, 01-701-1363, 01-701-1383, 01-704-1388, 01-708-1019, 01-708-1087, 01-708-1272, 01-708-1316, 01-709-1217 ...
+   Mock LLM : 16 subjects
+
+Q: Show me subjects with cardiac adverse events.
+   LLM JSON : {"target_column":"AESOC","filter_value":"CARDIAC"}
+   Filter   : AESOC contains ['CARDIAC']
+   Unique subjects: 44
+   USUBJIDs : 01-701-1023, 01-701-1047, 01-703-1175, 01-703-1299, 01-703-1335, 01-704-1008, 01-704-1017, 01-704-1025, 01-704-1065, 01-704-1266 ...
+   Mock LLM : 44 subjects
+
+Q: Who had a serious adverse event?
+   LLM JSON : {"target_column":"AESER","filter_value":"Y"}
+   Filter   : AESER in ['Y']
+   Unique subjects: 3
+   USUBJIDs : 01-709-1424, 01-718-1170, 01-718-1371
+   Mock LLM : 3 subjects
+
+Q: Show drug-related adverse events.
+   LLM JSON : {"target_column":"AEREL","filter_value":["POSSIBLE","PROBABLE"]}
+   Filter   : AEREL in ['POSSIBLE', 'PROBABLE']
+   Unique subjects: 187
+   USUBJIDs : 01-701-1015, 01-701-1023, 01-701-1028, 01-701-1034, 01-701-1097, 01-701-1115, 01-701-1133, 01-701-1146, 01-701-1148, 01-701-1153 ...
+   Mock LLM : 187 subjects
+
+Q: Subjects with headaches
+   LLM JSON : {"target_column":"AETERM","filter_value":"HEADACHE"}
+   Filter   : AETERM in ['HEADACHE']
+   Unique subjects: 16
+   USUBJIDs : 01-701-1180, 01-701-1302, 01-701-1363, 01-701-1383, 01-704-1388, 01-708-1019, 01-708-1087, 01-708-1272, 01-708-1316, 01-709-1217 ...
+   Mock LLM : 16 subjects
+
+Q: Patients who had moderate vomiting
+   LLM JSON : {"target_column":"AETERM","filter_value":"VOMITING","additional_filters":[{"target_column":"AESEV","filter_value":"MODERATE"}]}
+   Filter   : AETERM in ['VOMITING'] AND AESEV in ['MODERATE']
+   Unique subjects: 4
+   USUBJIDs : 01-703-1403, 01-713-1043, 01-717-1344, 01-717-1357
+   Mock LLM : 4 subjects
+
+Q: Subjects with headache or nausea
+   LLM JSON : {"target_column":"AETERM","filter_value":["HEADACHE","NAUSEA"]}
+   Filter   : AETERM in ['HEADACHE', 'NAUSEA']
+   Unique subjects: 26
+   USUBJIDs : 01-701-1180, 01-701-1275, 01-701-1302, 01-701-1363, 01-701-1383, 01-704-1009, 01-704-1388, 01-705-1349, 01-708-1019, 01-708-1087 ...
+   Mock LLM : 26 subjects
+
+Q: Subjects with headache and nausea
+   LLM JSON : {"target_column":"AETERM","filter_value":["HEADACHE","NAUSEA"],"require_all":true}
+   Filter   : AETERM: subject had ALL of ['HEADACHE', 'NAUSEA']
+   Unique subjects: 2
+   USUBJIDs : 01-701-1363, 01-710-1142
+   Mock LLM : 2 subjects
+
+Q: Which subjects had diarrhea?
+   LLM JSON : {"target_column":"AETERM","filter_value":"DIARRHOEA"}
+   Filter   : AETERM in ['DIARRHOEA']
+   Unique subjects: 18
+   USUBJIDs : 01-701-1015, 01-701-1387, 01-701-1415, 01-703-1042, 01-703-1403, 01-704-1010, 01-704-1065, 01-706-1041, 01-708-1272, 01-709-1007 ...
+   Mock LLM : could not map (words not matched to any column value: diarrhea)
+
+Q: Which subjects did not have headache?
+   LLM JSON : {"target_column":"AETERM","filter_value":"HEADACHE","unsupported":"asks for subjects who did NOT have headache; filters cannot express negation"}
+   Result   : COULD NOT MAP QUESTION - asks for subjects who did NOT have headache; filters cannot express negation
+   Mock LLM : could not map (negation (not) cannot be expressed as a filter)
+
+Q: Subjects who had a heart attack
+   LLM JSON : {"target_column":"AETERM","filter_value":"MYOCARDIAL INFARCTION"}
+   Filter   : AETERM in ['MYOCARDIAL INFARCTION']
+   Unique subjects: 10
+   USUBJIDs : 01-703-1299, 01-704-1017, 01-708-1084, 01-708-1286, 01-708-1348, 01-709-1029, 01-710-1083, 01-710-1142, 01-710-1271, 01-718-1101
+   Mock LLM : could not map (words not matched to any column value: heart, attack)
+
+Q: Which subjects had stomach ache?
+   LLM JSON : {"target_column":"AETERM","filter_value":["ABDOMINAL PAIN","ABDOMINAL DISCOMFORT","STOMACH DISCOMFORT"]}
+   Filter   : AETERM in ['ABDOMINAL PAIN', 'ABDOMINAL DISCOMFORT', 'STOMACH DISCOMFORT']
+   Unique subjects: 7
+   USUBJIDs : 01-701-1302, 01-704-1065, 01-705-1393, 01-708-1286, 01-709-1020, 01-713-1209, 01-716-1311
+   Mock LLM : could not map (words not matched to any column value: stomach, ache)
+
+Q: Did any subject die?
+   LLM JSON : {"target_column":"AEOUT","filter_value":"FATAL"}
+   Filter   : AEOUT in ['FATAL']
+   Unique subjects: 3
+   USUBJIDs : 01-701-1211, 01-704-1445, 01-710-1083
+   Mock LLM : could not map (words not matched to any column value: die)
+
+Q: Show severe AEs during the study
+   LLM JSON : {"target_column":"AESEV","filter_value":"SEVERE"}
+   Filter   : AESEV in ['SEVERE']
+   Unique subjects: 31
+   USUBJIDs : 01-701-1211, 01-703-1086, 01-703-1119, 01-703-1175, 01-704-1008, 01-704-1135, 01-704-1445, 01-705-1393, 01-706-1049, 01-708-1019 ...
+   Mock LLM : could not map (words not matched to any column value: during, study)
+
+Q: Which subjects reported nausea in the trial?
+   LLM JSON : {"target_column":"AETERM","filter_value":"NAUSEA"}
+   Filter   : AETERM in ['NAUSEA']
+   Unique subjects: 12
+   USUBJIDs : 01-701-1275, 01-701-1363, 01-704-1009, 01-705-1349, 01-710-1142, 01-713-1043, 01-713-1448, 01-715-1321, 01-717-1344, 01-717-1357 ...
+   Mock LLM : could not map (words not matched to any column value: trial)
+
+Q: Which subjects had trouble sleeping?
+   LLM JSON : {"target_column":"AETERM","filter_value":"INSOMNIA"}
+   Filter   : AETERM in ['INSOMNIA']
+   Unique subjects: 4
+   USUBJIDs : 01-703-1042, 01-710-1060, 01-717-1109, 01-717-1174
+   Mock LLM : could not map (words not matched to any column value: trouble, sleeping)
+
+Q: Subjects with a fast heartbeat
+   LLM JSON : {"target_column":"AETERM","filter_value":["TACHYCARDIA","SUPRAVENTRICULAR TACHYCARDIA","HEART RATE INCREASED"]}
+   Filter   : AETERM in ['TACHYCARDIA', 'SUPRAVENTRICULAR TACHYCARDIA', 'HEART RATE INCREASED']
+   Unique subjects: 3
+   USUBJIDs : 01-703-1299, 01-708-1253, 01-710-1385
+   Mock LLM : could not map (words not matched to any column value: fast, heartbeat)
+
+Q: Which subjects had a serious skin problem?
+   LLM JSON : {"target_column":"AESOC","filter_value":"SKIN","additional_filters":[{"target_column":"AESER","filter_value":"Y"}]}
+   Filter   : AESOC contains ['SKIN'] AND AESER in ['Y']
+   Unique subjects: 0
+   USUBJIDs : 
+   Mock LLM : 0 subjects
+
+Q: Which AEs had no relationship to the study drug?
+   LLM JSON : {"target_column":"AEREL","filter_value":"NONE"}
+   Filter   : AEREL in ['NONE']
+   Unique subjects: 116
+   USUBJIDs : 01-701-1047, 01-701-1097, 01-701-1111, 01-701-1118, 01-701-1130, 01-701-1146, 01-701-1148, 01-701-1180, 01-701-1181, 01-701-1192 ...
+   Mock LLM : could not map (negation (no) cannot be expressed as a filter)
+
+Q: Who had a stroke?
+   LLM JSON : {"target_column":"AETERM","filter_value":"TRANSIENT ISCHAEMIC ATTACK","unsupported":"no stroke term exists in the data; the closest, TRANSIENT ISCHAEMIC ATTACK, is not a stroke"}
+   Result   : COULD NOT MAP QUESTION - no stroke term exists in the data; the closest, TRANSIENT ISCHAEMIC ATTACK, is not a stroke
+   Mock LLM : could not map (words not matched to any column value: stroke)
+
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+Python and package versions (same interpreter as the run):
+3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]
+pandas             3.0.5
+pydantic           2.13.5
+langchain-core     1.9.4
+langchain-openai   1.8.9
+pytest             9.1.1

@@ -7,9 +7,9 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 | 1 | SDTM DS (Disposition) domain | `{sdtm.oak}` | [`question_1_sdtm/`](question_1_sdtm) | Matches `pharmaversesdtm::ds` on all 850 records × 12 variables |
 | 2 | ADaM ADSL (Subject-Level) dataset | `{admiral}` | [`question_2_adam/`](question_2_adam) | Re-derivation without admiral matches on all 306 subjects |
 | 3 | TEAE summary table + 2 AE plots | `{gtsummary}`, `{ggplot2}` | [`question_3_tlg/`](question_3_tlg) | All 1,016 table cells (254 rows × 4 columns) re-counted by the tests; matches the sample output |
-| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 36 pytest tests, incl. the LLM-reply path |
+| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 37 pytest tests; replayed replies from a real LLM |
 
-**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 36 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
+**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 37 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
 
 **Where the brief is ambiguous, the brief wins.** Data issues that a literal reading exposes are implemented as specified and raised as queries in the logs and below, not silently "fixed" (see ITTFL in Q2).
 
@@ -46,10 +46,12 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 ├── question_4_python/
 │   ├── clinical_agent.py               <- DELIVERABLE: ClinicalTrialDataAgent
 │   ├── test_agent.py                   <- DELIVERABLE: test script, runs example queries
+│   ├── run_recorded_llm.py             <- replays recorded real-LLM replies through the agent
+│   ├── llm_recordings/claude_responses.json  <- those replies (see "Tested with a real LLM")
 │   ├── tests/test_clinical_agent.py    <- pytest unit tests
 │   ├── adae.csv                        <- pharmaversesdtm::ae exported to CSV (input)
 │   ├── requirements.txt, pyproject.toml
-│   └── output/   test_agent.log, pytest.log
+│   └── output/   test_agent.log, run_recorded_llm.log, pytest.log
 │
 └── tests/
     ├── run_tests.R                     <- runs the R unit tests
@@ -86,6 +88,7 @@ question_3_tlg/01_create_ae_summary_table.R             OK
 question_3_tlg/02_create_visualizations.R               OK
 tests/run_tests.R                                       OK
 question_4_python/test_agent.py                         OK
+question_4_python/run_recorded_llm.py                   OK
 question_4_python/tests (pytest)                        OK
 ```
 
@@ -203,10 +206,21 @@ Q: Show me subjects with cardiac adverse events.
    Unique subjects: 44
 ```
 
+**Tested with a real LLM (recorded replies)**
+
+A live OpenAI run wasn't possible: the available API account has no credits. Instead, **Claude (Anthropic) acted as the LLM**. It was given the agent's exact system prompt (schema, every value in the data, the rules and the JSON format instructions) and wrote one JSON reply per question. The replies are in `llm_recordings/claude_responses.json`. `run_recorded_llm.py` replays them through the agent's own chain (prompt → chat model → `PydanticOutputParser` → value checks → Pandas); only the network call is replaced. The recording stores a SHA-256 of the system prompt, and the replay stops if the prompt has changed since the replies were written. The log is `output/run_recorded_llm.log`.
+
+| | 21 questions |
+|---|---|
+| Rule-based mock | 12 answered, 9 "could not map" |
+| Real LLM (recorded) | **19 answered, 2 correctly declined** (negation; "stroke", which has no matching term) |
+
+The LLM handles what the mock can't: "diarrhea" → DIARRHOEA (18), "heart attack" → MYOCARDIAL INFARCTION (10), "trouble sleeping" → INSOMNIA (4), "Did any subject die?" → AEOUT = FATAL (3), and phrasing like "during the study". Both paths agree on every question the mock can answer. A test checks the replayed answers against direct Pandas filters.
+
 **Limitations**
 * **The mock is a deliberately limited stand-in for the LLM**, which the brief allows when no API key is available. It is rule-based (stop words, negation words, "and"/"or"), and those rules are exactly what the real LLM replaces. It fails safe: unfamiliar phrasing such as "severe AEs during the study" or "Did any subject die?" is refused as "could not map", not answered wrongly. I chose not to keep adding rules to it, because the design is in the schema, the `FilterSpec` contract and the checks against the data, which are the same for the real LLM.
 * The offline mock only recognises wording that appears in the schema or the data. "Stomach ache" or "heart attack" need a real LLM to map them to ABDOMINAL PAIN or MYOCARDIAL INFARCTION; with the mock they are reported as "could not map". Negative questions ("did not have …") are always reported as "could not map", because the output format has no way to express them.
-* The OpenAI path has not been run against the live API, because no key was available. Its parsing and execution are tested with a scripted chat model.
+* The live OpenAI call itself has not been run (no API credits); the `ChatOpenAI` wiring is covered only by a unit test that checks it is selected when a key is set. Real-LLM behaviour is shown with the recorded replies above, which are not a live API run and are fixed for this prompt. Its parsing and execution are tested with a scripted chat model.
 * The prompt lists every value of each column. That is fine for this study (about 240 terms) but would not scale to a full MedDRA dictionary. A production version would first retrieve candidate terms (e.g. fuzzy or embedding search) and give only those to the LLM.
 * An OR across different columns ("cardiac events or severe events") can't be expressed; filters on different columns are always combined with AND. The brief asks for one target column per question.
 
@@ -219,7 +233,7 @@ Q: Show me subjects with cardiac adverse events.
 | Q2 re-derivation without admiral | ✅ 0 differences, 306 subjects |
 | Q3 table cells re-counted | ✅ 1,016 / 1,016 |
 | R unit tests (testthat) | ✅ 1,054 expectations passed |
-| Python unit tests (pytest) | ✅ 36 passed |
+| Python unit tests (pytest) | ✅ 37 passed |
 | `lintr` (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code) | ✅ 0 findings |
 | `ruff check` / `ruff format` | ✅ clean |
 

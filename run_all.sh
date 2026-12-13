@@ -86,6 +86,8 @@ run_r tests/run_tests.R tests/output/testthat.log
 
 # Question 4 - Python
 run_py question_4_python test_agent.py question_4_python/output/test_agent.log
+run_py question_4_python run_recorded_llm.py \
+  question_4_python/output/run_recorded_llm.log
 run_py question_4_python "-m pytest -v" question_4_python/output/pytest.log \
   "question_4_python/tests (pytest)"
 
