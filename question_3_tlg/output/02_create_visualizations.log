@@ -1,0 +1,54 @@
+Script : question_3_tlg/02_create_visualizations.R
+Run at : 2026-12-13 21:25:41 UTC
+==============================================================
+Plot 1 data - AE records by arm and severity:
+                ACTARM    AESEV n_events
+1              Placebo     MILD      219
+2              Placebo MODERATE       74
+3              Placebo   SEVERE        8
+4 Xanomeline High Dose     MILD      300
+5 Xanomeline High Dose MODERATE      126
+6 Xanomeline High Dose   SEVERE       10
+7  Xanomeline Low Dose     MILD      251
+8  Xanomeline Low Dose MODERATE      178
+9  Xanomeline Low Dose   SEVERE       25
+
+Plot 2 data - top 10 AEs (denominator = 225 subjects):
+                        AETERM n_subj  pct ci_low ci_high
+1                     PRURITUS     57 25.3   19.8    31.5
+2    APPLICATION SITE PRURITUS     50 22.2   17.0    28.2
+3                     ERYTHEMA     38 16.9   12.2    22.4
+4    APPLICATION SITE ERYTHEMA     30 13.3    9.2    18.5
+5                         RASH     29 12.9    8.8    18.0
+6                    DIZZINESS     22  9.8    6.2    14.4
+7  APPLICATION SITE DERMATITIS     21  9.3    5.9    13.9
+8  APPLICATION SITE IRRITATION     21  9.3    5.9    13.9
+9                    DIARRHOEA     18  8.0    4.8    12.3
+10           SINUS BRADYCARDIA     17  7.6    4.5    11.8
+
+Saved:
+  question_3_tlg/output/ae_severity_by_treatment.png
+  question_3_tlg/output/top10_ae_incidence.png
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3
