@@ -1,0 +1,84 @@
+Script : question_1_sdtm/01_create_ds_domain.R
+Run at : 2026-12-13 21:25:17 UTC
+==============================================================
+Checks passed: record count, unique key, required variables populated, DSDECOD in CT, ISO 8601 dates.
+
+DS records: 850 | subjects: 306 
+
+DSCAT x DSDECOD:
+                DSCAT                     DSDECOD   n
+1   DISPOSITION EVENT               ADVERSE EVENT  92
+2   DISPOSITION EVENT                   COMPLETED 110
+3   DISPOSITION EVENT                       DEATH   3
+4   DISPOSITION EVENT            LACK OF EFFICACY   4
+5   DISPOSITION EVENT           LOST TO FOLLOW-UP   2
+6   DISPOSITION EVENT          PHYSICIAN DECISION   3
+7   DISPOSITION EVENT          PROTOCOL VIOLATION   6
+8   DISPOSITION EVENT              SCREEN FAILURE  52
+9   DISPOSITION EVENT STUDY TERMINATED BY SPONSOR   7
+10  DISPOSITION EVENT       WITHDRAWAL BY SUBJECT  27
+11        OTHER EVENT             FINAL LAB VISIT 254
+12        OTHER EVENT       FINAL RETRIEVAL VISIT  36
+13 PROTOCOL MILESTONE                  RANDOMIZED 254
+
+First 10 records:
+        STUDYID DOMAIN     USUBJID DSSEQ                DSTERM
+1  CDISCPILOT01     DS 01-701-1015     1            RANDOMIZED
+2  CDISCPILOT01     DS 01-701-1015     2    PROTOCOL COMPLETED
+3  CDISCPILOT01     DS 01-701-1015     3       FINAL LAB VISIT
+4  CDISCPILOT01     DS 01-701-1023     1            RANDOMIZED
+5  CDISCPILOT01     DS 01-701-1023     2         ADVERSE EVENT
+6  CDISCPILOT01     DS 01-701-1023     3       FINAL LAB VISIT
+7  CDISCPILOT01     DS 01-701-1023     4 FINAL RETRIEVAL VISIT
+8  CDISCPILOT01     DS 01-701-1028     1            RANDOMIZED
+9  CDISCPILOT01     DS 01-701-1028     2    PROTOCOL COMPLETED
+10 CDISCPILOT01     DS 01-701-1028     3       FINAL LAB VISIT
+                 DSDECOD              DSCAT VISITNUM     VISIT            DSDTC
+1             RANDOMIZED PROTOCOL MILESTONE        3  BASELINE       2014-01-02
+2              COMPLETED  DISPOSITION EVENT       13   WEEK 26       2014-07-02
+3        FINAL LAB VISIT        OTHER EVENT       13   WEEK 26 2014-07-02T11:45
+4             RANDOMIZED PROTOCOL MILESTONE        3  BASELINE       2012-08-05
+5          ADVERSE EVENT  DISPOSITION EVENT        5    WEEK 4       2012-09-02
+6        FINAL LAB VISIT        OTHER EVENT        5    WEEK 4 2012-09-02T10:15
+7  FINAL RETRIEVAL VISIT        OTHER EVENT      201 RETRIEVAL       2013-02-18
+8             RANDOMIZED PROTOCOL MILESTONE        3  BASELINE       2013-07-19
+9              COMPLETED  DISPOSITION EVENT       13   WEEK 26       2014-01-14
+10       FINAL LAB VISIT        OTHER EVENT       13   WEEK 26 2014-01-14T11:10
+      DSSTDTC DSSTDY
+1  2014-01-02      1
+2  2014-07-02    182
+3  2014-07-02    182
+4  2012-08-05      1
+5  2012-09-02     29
+6  2012-09-02     29
+7  2013-02-18    198
+8  2013-07-19      1
+9  2014-01-14    180
+10 2014-01-14    180
+
+Saved:
+  question_1_sdtm/output/ds.rds
+  question_1_sdtm/output/ds.csv
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3

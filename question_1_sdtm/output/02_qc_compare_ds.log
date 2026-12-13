@@ -1,0 +1,45 @@
+Script : question_1_sdtm/02_qc_compare_ds.R
+Run at : 2026-12-13 21:25:19 UTC
+==============================================================
+Records  - production: 850  reference: 850 
+Subjects - production: 306  reference: 306 
+
+Records in production but not in reference: 0 
+Records in reference but not in production: 0 
+
+Per-variable agreement (records aligned on USUBJID + DSSEQ):
+  STUDYID      0 differences
+  DOMAIN       0 differences
+  DSTERM       0 differences
+  DSDECOD      0 differences
+  DSCAT        0 differences
+  VISITNUM     0 differences
+  VISIT        0 differences
+  DSDTC        0 differences
+  DSSTDTC      0 differences
+  DSSTDY       0 differences
+
+QC RESULT: PASS - production DS matches pharmaversesdtm::ds on all requested variables.
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3
