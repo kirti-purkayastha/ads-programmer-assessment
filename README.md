@@ -7,9 +7,9 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 | 1 | SDTM DS (Disposition) domain | `{sdtm.oak}` | [`question_1_sdtm/`](question_1_sdtm) | Matches `pharmaversesdtm::ds` on all 850 records × 12 variables |
 | 2 | ADaM ADSL (Subject-Level) dataset | `{admiral}` | [`question_2_adam/`](question_2_adam) | Re-derivation without admiral matches on all 306 subjects |
 | 3 | TEAE summary table + 2 AE plots | `{gtsummary}`, `{ggplot2}` | [`question_3_tlg/`](question_3_tlg) | All 1,016 table cells (254 rows × 4 columns) re-counted by the tests; matches the sample output |
-| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 31 pytest tests, incl. the LLM-reply path |
+| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 36 pytest tests, incl. the LLM-reply path |
 
-**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 31 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
+**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 36 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
 
 **Where the brief is ambiguous, the brief wins.** Data issues that a literal reading exposes are implemented as specified and raised as queries in the logs and below, not silently "fixed" (see ITTFL in Q2).
 
@@ -171,10 +171,10 @@ question ─► prompt (schema + values in the data) ─► LLM ─► Pydantic 
 
   Unknown columns are rejected.
 * **Execution.** Exact columns use case-insensitive equality, so "PRURITUS" does not also return "APPLICATION SITE PRURITUS". AESOC uses contains, so "CARDIAC" finds "CARDIAC DISORDERS". Different filters are combined with AND.
-* **"or" vs "and" within one column.** "headache **or** nausea" matches subjects with either term (26). "headache **and** nausea" sets `require_all`, and the executor then checks **per subject**, across records, that each term occurred: 2 subjects, the same as a direct Pandas check.
+* **"or" vs "and" within one column.** "headache **or** nausea" matches subjects with either term (26). "headache **and** nausea" sets `require_all`, and the executor then checks **per subject**, across records, that each term occurred: 2 subjects, the same as a direct Pandas check. `require_all` applies only when the user **named** several values. A synonym that expands to several values ("related" → POSSIBLE/PROBABLE) still means any of them, so "drug-related and serious events" gives the correct 2 subjects.
 * **No silent or misleading answers.** The agent answers "could not map" (with the reason, and `n_subjects = None`) instead of returning 0, a broader set or the opposite set when:
   * a value doesn't exist in the data, e.g. "diarrhea" (the data says DIARRHOEA) or a value an LLM invents;
-  * the question uses negation ("did **not** have headache", "**without**"), which positive filters can't express;
+  * the question uses negation ("did **not** have headache", "**without**"), which positive filters can't express. A "not" inside a stored value is not a negation: "not recovered/not resolved" is an AEOUT value and is answered (210 subjects);
   * part of the question matches nothing. "heart attack" or "stomach ache" would otherwise widen to all cardiac or gastrointestinal AEs.
 
   The JSON contract has an `unsupported` field for this, and the prompt tells a real LLM to use it.
@@ -204,6 +204,7 @@ Q: Show me subjects with cardiac adverse events.
 ```
 
 **Limitations**
+* **The mock is a deliberately limited stand-in for the LLM**, which the brief allows when no API key is available. It is rule-based (stop words, negation words, "and"/"or"), and those rules are exactly what the real LLM replaces. It fails safe: unfamiliar phrasing such as "severe AEs during the study" or "Did any subject die?" is refused as "could not map", not answered wrongly. I chose not to keep adding rules to it, because the design is in the schema, the `FilterSpec` contract and the checks against the data, which are the same for the real LLM.
 * The offline mock only recognises wording that appears in the schema or the data. "Stomach ache" or "heart attack" need a real LLM to map them to ABDOMINAL PAIN or MYOCARDIAL INFARCTION; with the mock they are reported as "could not map". Negative questions ("did not have …") are always reported as "could not map", because the output format has no way to express them.
 * The OpenAI path has not been run against the live API, because no key was available. Its parsing and execution are tested with a scripted chat model.
 * The prompt lists every value of each column. That is fine for this study (about 240 terms) but would not scale to a full MedDRA dictionary. A production version would first retrieve candidate terms (e.g. fuzzy or embedding search) and give only those to the LLM.
@@ -218,7 +219,7 @@ Q: Show me subjects with cardiac adverse events.
 | Q2 re-derivation without admiral | ✅ 0 differences, 306 subjects |
 | Q3 table cells re-counted | ✅ 1,016 / 1,016 |
 | R unit tests (testthat) | ✅ 1,054 expectations passed |
-| Python unit tests (pytest) | ✅ 31 passed |
+| Python unit tests (pytest) | ✅ 36 passed |
 | `lintr` (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code) | ✅ 0 findings |
 | `ruff check` / `ruff format` | ✅ clean |
 

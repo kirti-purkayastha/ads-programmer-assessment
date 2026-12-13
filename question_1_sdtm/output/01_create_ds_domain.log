@@ -1,5 +1,5 @@
 Script : question_1_sdtm/01_create_ds_domain.R
-Run at : 2026-12-13 21:56:17 UTC
+Run at : 2026-12-13 22:03:50 UTC
 ==============================================================
 Checks passed: record count, unique key, required variables populated, DSDECOD in CT, ISO 8601 dates.
 

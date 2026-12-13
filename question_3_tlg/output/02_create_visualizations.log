@@ -1,5 +1,5 @@
 Script : question_3_tlg/02_create_visualizations.R
-Run at : 2026-12-13 21:56:39 UTC
+Run at : 2026-12-13 22:04:14 UTC
 ==============================================================
 Plot 1 data - AE records by arm and severity:
                 ACTARM    AESEV n_events

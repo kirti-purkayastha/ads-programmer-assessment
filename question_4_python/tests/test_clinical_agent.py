@@ -212,3 +212,39 @@ def test_invented_value_from_llm_is_reported(ae):
     assert result.mapped is False
     with pytest.raises(UnmappedQueryError):
         apply_filters(ae, result.spec)
+
+
+# --- Synonyms that expand to several values, and values containing "not" -----
+@pytest.mark.parametrize(
+    "question, mask_fn",
+    [
+        # "related" -> POSSIBLE/PROBABLE is one named term: any of them (OR),
+        # even when "and" joins it to another column's condition
+        (
+            "Show drug-related and serious events",
+            lambda ae: ae.AEREL.isin(["POSSIBLE", "PROBABLE"]) & (ae.AESER == "Y"),
+        ),
+        (
+            "Which subjects had related events and headache?",
+            lambda ae: ae.AEREL.isin(["POSSIBLE", "PROBABLE"]) & (ae.AETERM == "HEADACHE"),
+        ),
+        (
+            "Show drug-related adverse events and their severity",
+            lambda ae: ae.AEREL.isin(["POSSIBLE", "PROBABLE"]),
+        ),
+        # "not" inside a stored value is part of the value, not a negation
+        (
+            "Subjects whose outcome was not recovered/not resolved",
+            lambda ae: ae.AEOUT == "NOT RECOVERED/NOT RESOLVED",
+        ),
+    ],
+)
+def test_expanded_synonyms_and_values_with_not(agent, ae, question, mask_fn):
+    result = agent.ask(question)
+    assert result.mapped is True
+    assert all(not f.require_all for f in result.spec.all_filters())
+    assert result.subject_ids == subjects(ae, mask_fn(ae))
+
+
+def test_drug_related_and_serious_is_two_subjects(agent):
+    assert agent.ask("Show drug-related and serious events").n_subjects == 2

@@ -353,9 +353,15 @@ class MockSchemaLLM(BaseChatModel):
         filters: list[dict[str, Any]] = []
         used = [False] * len(words)
 
+        # How many separately named terms each column filter came from. One
+        # synonym that expands to several values ("related" -> POSSIBLE,
+        # PROBABLE) is still one named term.
+        named_terms: dict[str, int] = {}
+
         def take(col: str, vals: list[str]) -> None:
             # Several values for one column ("headache or nausea") become one
             # filter with a list of values: any of them matches.
+            named_terms[col] = named_terms.get(col, 0) + 1
             for f in filters:
                 if f["target_column"] == col:
                     old = f["filter_value"]
@@ -387,7 +393,9 @@ class MockSchemaLLM(BaseChatModel):
                     break
 
         unsupported = None
-        negations = sorted({w for w in words if w in _NEGATIONS})
+        # Negation words inside a matched value ("NOT RECOVERED/NOT
+        # RESOLVED") are part of that value, not a negated question.
+        negations = sorted({w for i, w in enumerate(words) if w in _NEGATIONS and not used[i]})
         unmatched = [w for i, w in enumerate(words) if not used[i] and w not in _STOP]
         unmatched = [w for w in unmatched if w not in _NEGATIONS and w != "t"]
         if negations:
@@ -402,10 +410,11 @@ class MockSchemaLLM(BaseChatModel):
             leftover = [w for w in words if w not in _STOP]
             filters.append({"target_column": "AETERM", "filter_value": " ".join(leftover).upper()})
 
-        # "A and B" in one column: the same subject must have had all values
+        # "A and B" in one column: the same subject must have had all values.
+        # Only when the user named several terms for that column.
         if "and" in words and "or" not in words:
             for f in filters:
-                if isinstance(f["filter_value"], list):
+                if named_terms.get(f["target_column"], 0) > 1:
                     f["require_all"] = True
 
         # Main filter: the most specific one (a named condition first)
