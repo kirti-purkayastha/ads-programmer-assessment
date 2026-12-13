@@ -11,6 +11,8 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 
 **Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 37 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
 
+**Jump to:** [How to run](#how-to-run) · [Q1 SDTM DS](#question-1--sdtm-ds-domain-sdtmoak) · [Q2 ADSL](#question-2--adam-adsl-admiral) · [Q3 TLG](#question-3--tlg-adverse-events-reporting) · [Q4 GenAI](#question-4--genai-clinical-data-assistant-python-bonus) · [Quality checks](#quality-checks)
+
 **Where the brief is ambiguous, the brief wins.** Data issues that a literal reading exposes are implemented as specified and raised as queries in the logs and below, not silently "fixed" (see ITTFL in Q2).
 
 ---
@@ -240,7 +242,7 @@ The LLM handles what the mock can't: "diarrhea" → DIARRHOEA (18), "heart attac
 | Q3 table cells re-counted | ✅ 1,016 / 1,016 |
 | R unit tests (testthat) | ✅ 1,054 expectations passed, none skipped |
 | Python unit tests (pytest) | ✅ 37 passed |
-| `lintr` (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code) | ✅ 0 findings |
+| `lintr` 3.4.0 (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code, `pipe_consistency_linter` off because the code uses `%>%` as the admiral docs do) | ✅ 0 findings |
 | `ruff check` / `ruff format` | ✅ clean |
 
 ## What I learned

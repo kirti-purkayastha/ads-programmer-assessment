@@ -2,6 +2,10 @@ linters: linters_with_defaults(
     # Column names in dplyr/admiral code are evaluated inside data frames
     # (non-standard evaluation), which object_usage_linter reports as
     # undefined globals.
-    object_usage_linter = NULL
+    object_usage_linter = NULL,
+    # The code uses the magrittr pipe %>%, as the admiral and sdtm.oak
+    # documentation does. lintr >= 3.3 adds pipe_consistency_linter to the
+    # defaults, which asks for the native |> pipe instead.
+    pipe_consistency_linter = NULL
   )
 encoding: "UTF-8"
