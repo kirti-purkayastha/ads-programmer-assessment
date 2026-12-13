@@ -22,7 +22,10 @@ Flow:  Prompt -> LLM -> Parse (structured JSON) -> Execute (Pandas)
   ``additional_filters`` for questions with more than one condition.
 * Execute: ``apply_filters`` filters the AE dataframe and returns the number
   of unique USUBJIDs and the IDs. Values of one filter are combined with OR
-  ("headache or nausea"), different filters with AND. Every column and value
+  ("headache or nausea"), or all of them per subject ("headache and
+  nausea"); different filters are combined with AND. Questions the format
+  cannot express (negation, words matching nothing) are reported as
+  "could not map" rather than answered with a broader or opposite filter. Every column and value
   is first checked against the data; if something does not exist (an
   uninterpretable question, or a value an LLM invented), the agent reports
   "could not map" instead of a misleading 0.
@@ -76,11 +79,7 @@ AE_SCHEMA: dict[str, dict[str, Any]] = {
             "may be the key word of the class, e.g. CARDIAC."
         ),
         "match": "contains",
-        "synonyms": {
-            "heart": ["CARDIAC"],
-            "stomach": ["GASTROINTESTINAL"],
-            "mental": ["PSYCHIATRIC"],
-        },
+        "synonyms": {},
     },
     "AESER": {
         "label": "Serious Event",
@@ -139,8 +138,13 @@ class Filter(BaseModel):
 
     target_column: str = Field(description="AE dataset column to filter on.")
     filter_value: str | list[str] = Field(
-        description="Value to search for (or list of values, any of which match), "
-        "written as stored in the dataset."
+        description="Value to search for (or list of values), written as stored in the dataset."
+    )
+    require_all: bool = Field(
+        default=False,
+        description="For a list of values: false = a subject with ANY of them "
+        "matches ('headache or nausea'); true = a subject must have had ALL of "
+        "them ('headache and nausea').",
     )
 
     @field_validator("target_column")
@@ -166,11 +170,20 @@ class FilterSpec(Filter):
         default_factory=list,
         description="Further conditions in the same question, combined with AND.",
     )
+    unsupported: str | None = Field(
+        default=None,
+        description="Set (with a short reason) when the question cannot be "
+        "expressed as these filters, e.g. it asks for subjects who did NOT have "
+        "something, or part of it matches no column value. Leave null otherwise.",
+    )
 
     def all_filters(self) -> list[Filter]:
-        return [Filter(target_column=self.target_column, filter_value=self.filter_value)] + list(
-            self.additional_filters
+        main = Filter(
+            target_column=self.target_column,
+            filter_value=self.filter_value,
+            require_all=self.require_all,
         )
+        return [main] + list(self.additional_filters)
 
 
 SYSTEM_PROMPT = """You are a clinical data assistant for an SDTM AE (adverse events) dataset.
@@ -188,6 +201,12 @@ Rules:
 - Put the main condition in target_column/filter_value. If the question has
   more conditions (e.g. a severity AND a condition), put them in
   additional_filters.
+- Several values in one column: "A or B" -> require_all false (any of them);
+  "A and B" -> require_all true (the same subject had all of them).
+- These filters cannot express negation or anything outside the columns. If
+  the question asks for subjects who did NOT have something, or part of it
+  cannot be matched to a column value, set "unsupported" to a short reason
+  instead of guessing a broader or opposite filter.
 - Respond with JSON only.
 
 {format_instructions}"""
@@ -196,7 +215,17 @@ Rules:
 # ---------------------------------------------------------------------------
 # Mock LLM: used when no API key is available
 # ---------------------------------------------------------------------------
+# Words that make a question inexpressible as positive filters
+_NEGATIONS = {"not", "no", "without", "never", "didn", "doesn", "excluding", "except"}
+
 _STOP = {
+    # question phrasing, not data
+    "whose",
+    "affected",
+    "affecting",
+    "involving",
+    "developed",
+    "suffered",
     "a",
     "an",
     "and",
@@ -357,15 +386,33 @@ class MockSchemaLLM(BaseChatModel):
                     used[i] = True
                     break
 
+        unsupported = None
+        negations = sorted({w for w in words if w in _NEGATIONS})
+        unmatched = [w for i, w in enumerate(words) if not used[i] and w not in _STOP]
+        unmatched = [w for w in unmatched if w not in _NEGATIONS and w != "t"]
+        if negations:
+            unsupported = f"negation ({', '.join(negations)}) cannot be expressed as a filter"
+        elif unmatched:
+            # Filtering on only part of the question would give a broader
+            # answer than was asked for, so say so instead.
+            unsupported = f"words not matched to any column value: {', '.join(unmatched)}"
+
         if not filters:
             # Nothing recognised: pass the content words on as a condition name
             leftover = [w for w in words if w not in _STOP]
             filters.append({"target_column": "AETERM", "filter_value": " ".join(leftover).upper()})
 
+        # "A and B" in one column: the same subject must have had all values
+        if "and" in words and "or" not in words:
+            for f in filters:
+                if isinstance(f["filter_value"], list):
+                    f["require_all"] = True
+
         # Main filter: the most specific one (a named condition first)
         filters.sort(key=lambda f: f["target_column"] != "AETERM")
         payload = dict(filters[0])
         payload["additional_filters"] = filters[1:]
+        payload["unsupported"] = unsupported
         return ChatResult(
             generations=[ChatGeneration(message=AIMessage(content=json.dumps(payload)))]
         )
@@ -406,25 +453,39 @@ def apply_filters(
 ) -> tuple[int, list[str]]:
     """Apply every filter in ``spec`` and return the unique subjects.
 
-    Filters on different columns are combined with AND; the values of one
-    filter with OR. Matching is case-insensitive. "exact" columns need a
-    stored value equal to a filter value; "contains" columns accept a filter
+    Filters on different columns are combined with AND. The values of one
+    filter are combined with OR, or, with ``require_all``, the subject must
+    have had every value (checked per subject, across records). Matching is
+    case-insensitive. "exact" columns need a stored value equal to a filter
+    value; "contains" columns accept a filter
     value that is part of the stored value. Raises UnmappedQueryError if a
     column or value does not exist (see check_filters).
     """
     check_filters(ae, spec, schema)
-    mask = pd.Series(True, index=ae.index)
-    for flt in spec.all_filters():
-        col = flt.target_column
+
+    def value_mask(col: str, values: list[str]) -> pd.Series:
         series = ae[col].astype("string").str.upper().str.strip()
-        values = flt.values()
         if schema[col]["match"] == "contains":
             pattern = "|".join(re.escape(v) for v in values)
-            col_mask = series.str.contains(pattern, regex=True, na=False)
-        else:
-            col_mask = series.isin(values).fillna(False)
-        mask &= col_mask.astype(bool)
-    ids = sorted(ae.loc[mask, "USUBJID"].dropna().unique().tolist())
+            return series.str.contains(pattern, regex=True, na=False).astype(bool)
+        return series.isin(values).fillna(False).astype(bool)
+
+    # Record-level conditions: every "any of" filter must hold on the record
+    mask = pd.Series(True, index=ae.index)
+    all_of = [f for f in spec.all_filters() if f.require_all and len(f.values()) > 1]
+    for flt in spec.all_filters():
+        if flt not in all_of:
+            mask &= value_mask(flt.target_column, flt.values())
+
+    subjects = set(ae.loc[mask, "USUBJID"].dropna())
+    # Subject-level conditions: the subject had a qualifying record for EACH
+    # value ("headache and nausea" = both, possibly on different records)
+    for flt in all_of:
+        for value in flt.values():
+            has_value = mask & value_mask(flt.target_column, [value])
+            subjects &= set(ae.loc[has_value, "USUBJID"].dropna())
+
+    ids = sorted(subjects)
     return len(ids), ids
 
 
@@ -450,10 +511,12 @@ class QueryResult:
     message: str = ""
 
     def __str__(self) -> str:
-        filters = " AND ".join(
-            f"{f.target_column} {_op(f.target_column)} {f.values()}"
-            for f in self.spec.all_filters()
-        )
+        def describe(f: Filter) -> str:
+            if f.require_all and len(f.values()) > 1:
+                return f"{f.target_column}: subject had ALL of {f.values()}"
+            return f"{f.target_column} {_op(f.target_column)} {f.values()}"
+
+        filters = " AND ".join(describe(f) for f in self.spec.all_filters())
         head = (
             f"Q: {self.question}\n"
             f"   LLM JSON : {self.spec.model_dump_json(exclude_defaults=True)}\n"
@@ -510,6 +573,8 @@ class ClinicalTrialDataAgent:
     def ask(self, question: str) -> QueryResult:
         """Full flow: parse the question, then filter the AE data."""
         spec = self.parse_question(question)
+        if spec.unsupported:
+            return QueryResult(question, spec, None, [], mapped=False, message=spec.unsupported)
         try:
             n, ids = apply_filters(self.ae, spec, self.schema)
         except UnmappedQueryError as err:

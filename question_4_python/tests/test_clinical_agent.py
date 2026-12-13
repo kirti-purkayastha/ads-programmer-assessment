@@ -131,25 +131,77 @@ def test_default_llm_selection(monkeypatch):
     [
         ("Subjects with headache or nausea", "AETERM", ["HEADACHE", "NAUSEA"]),
         ("Who had mild or moderate events?", "AESEV", ["MILD", "MODERATE"]),
-        ("Subjects with heart problems", "AESOC", ["CARDIAC"]),
     ],
 )
-def test_several_values_and_synonyms(agent, ae, question, column, values):
+def test_or_means_any_value(agent, ae, question, column, values):
     result = agent.ask(question)
-    assert [(f.target_column, f.values()) for f in result.spec.all_filters()] == [(column, values)]
-    if column == "AESOC":
-        mask = ae[column].str.contains("|".join(values))
-    else:
-        mask = ae[column].isin(values)
-    assert result.subject_ids == subjects(ae, mask)
+    flt = result.spec.all_filters()
+    assert [(f.target_column, f.values(), f.require_all) for f in flt] == [(column, values, False)]
+    assert result.subject_ids == subjects(ae, ae[column].isin(values))
 
 
-@pytest.mark.parametrize("question", ["Which subjects had diarrhea?", "Any wibble events?"])
-def test_unmappable_question_is_reported_not_zero(agent, question):
+def test_and_means_same_subject_had_all_values(agent, ae):
+    result = agent.ask("Subjects with headache and nausea")
+    assert result.spec.require_all is True
+    both = set(ae.USUBJID[ae.AETERM == "HEADACHE"]) & set(ae.USUBJID[ae.AETERM == "NAUSEA"])
+    assert result.subject_ids == sorted(both)
+    assert result.n_subjects == 2
+
+
+def test_require_all_combines_with_other_filters(ae):
+    # severity applies to every listed term: moderate headache AND moderate nausea
+    spec = FilterSpec(
+        target_column="AETERM",
+        filter_value=["HEADACHE", "NAUSEA"],
+        require_all=True,
+        additional_filters=[{"target_column": "AESEV", "filter_value": "MODERATE"}],
+    )
+    sev = ae.AESEV == "MODERATE"
+    expected = set(ae.USUBJID[(ae.AETERM == "HEADACHE") & sev]) & set(
+        ae.USUBJID[(ae.AETERM == "NAUSEA") & sev]
+    )
+    assert apply_filters(ae, spec)[1] == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    "question, reason",
+    [
+        ("Which subjects had diarrhea?", "not matched"),  # data says DIARRHOEA
+        ("Any wibble events?", "not matched"),
+        ("Which subjects did not have headache?", "negation"),
+        ("Subjects without headache", "negation"),
+        ("Which subjects had stomach ache?", "not matched"),  # not all of GI
+        ("Subjects who had a heart attack", "not matched"),  # not all cardiac
+        ("Patients with nervous breakdown", "not matched"),  # not all nervous system
+    ],
+)
+def test_unanswerable_question_is_reported_not_guessed(agent, question, reason):
     result = agent.ask(question)
     assert result.mapped is False
     assert result.n_subjects is None
+    assert reason in result.message
     assert "COULD NOT MAP" in str(result)
+
+
+def test_question_phrasing_is_not_treated_as_unmatched(agent):
+    result = agent.ask("List subjects whose AEs affected the skin.")
+    assert result.mapped is True
+    assert [(f.target_column, f.values()) for f in result.spec.all_filters()] == [
+        ("AESOC", ["SKIN"])
+    ]
+
+
+def test_llm_marking_question_unsupported_is_respected(ae):
+    reply = json.dumps(
+        {
+            "target_column": "AETERM",
+            "filter_value": "HEADACHE",
+            "unsupported": "asks for subjects who did NOT have headache",
+        }
+    )
+    agent = ClinicalTrialDataAgent(ae, llm=FakeListChatModel(responses=[reply]))
+    result = agent.ask("Which subjects did not have headache?")
+    assert result.mapped is False and "did NOT" in result.message
 
 
 def test_invented_value_from_llm_is_reported(ae):

@@ -24,15 +24,18 @@ EXAMPLE_QUESTIONS = [
     "Give me the subjects who had Adverse events of Moderate severity.",
     "Which patients reported Headache?",
     "Show me subjects with cardiac adverse events.",
-    # More examples: other columns, synonyms, plurals, two conditions, OR
+    # More examples: other columns, synonyms, plurals, two conditions, OR/AND
     "Who had a serious adverse event?",
     "Show drug-related adverse events.",
     "Subjects with headaches",
     "Patients who had moderate vomiting",
-    "Subjects with headache or nausea",
-    # Not in the data (US spelling; the data uses DIARRHOEA): reported as
-    # "could not map", never as 0 subjects
-    "Which subjects had diarrhea?",
+    "Subjects with headache or nausea",  # either term
+    "Subjects with headache and nausea",  # same subject had both
+    # Questions the filters cannot answer are reported as "could not map",
+    # never answered with a 0 or a broader/opposite filter:
+    "Which subjects had diarrhea?",  # US spelling; the data uses DIARRHOEA
+    "Which subjects did not have headache?",  # negation
+    "Subjects who had a heart attack",  # would otherwise be all cardiac AEs
 ]
 
 

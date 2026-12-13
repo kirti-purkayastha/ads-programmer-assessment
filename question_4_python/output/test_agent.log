@@ -1,5 +1,5 @@
 Script : question_4_python/test_agent.py
-Run at : 2026-12-13 21:50:00 UTC
+Run at : 2026-12-13 21:56:44 UTC
 ==============================================================
 AE dataset: 1191 records, 225 subjects
 LLM backend: MockSchemaLLM (no OPENAI_API_KEY set)
@@ -52,9 +52,23 @@ Q: Subjects with headache or nausea
    Unique subjects: 26
    USUBJIDs : 01-701-1180, 01-701-1275, 01-701-1302, 01-701-1363, 01-701-1383, 01-704-1009, 01-704-1388, 01-705-1349, 01-708-1019, 01-708-1087 ...
 
+Q: Subjects with headache and nausea
+   LLM JSON : {"target_column":"AETERM","filter_value":["HEADACHE","NAUSEA"],"require_all":true}
+   Filter   : AETERM: subject had ALL of ['HEADACHE', 'NAUSEA']
+   Unique subjects: 2
+   USUBJIDs : 01-701-1363, 01-710-1142
+
 Q: Which subjects had diarrhea?
-   LLM JSON : {"target_column":"AETERM","filter_value":"DIARRHEA"}
-   Result   : COULD NOT MAP QUESTION - no AETERM value 'DIARRHEA' exists in the data
+   LLM JSON : {"target_column":"AETERM","filter_value":"DIARRHEA","unsupported":"words not matched to any column value: diarrhea"}
+   Result   : COULD NOT MAP QUESTION - words not matched to any column value: diarrhea
+
+Q: Which subjects did not have headache?
+   LLM JSON : {"target_column":"AETERM","filter_value":"HEADACHE","unsupported":"negation (not) cannot be expressed as a filter"}
+   Result   : COULD NOT MAP QUESTION - negation (not) cannot be expressed as a filter
+
+Q: Subjects who had a heart attack
+   LLM JSON : {"target_column":"AETERM","filter_value":"HEART ATTACK","unsupported":"words not matched to any column value: heart, attack"}
+   Result   : COULD NOT MAP QUESTION - words not matched to any column value: heart, attack
 
 
 ==============================================================
