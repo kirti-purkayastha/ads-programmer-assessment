@@ -1,0 +1,35 @@
+Script : question_4_python/-m pytest -v
+Run at : 2026-12-13 21:25:46 UTC
+==============================================================
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/user/ads-programmer-assessment/question_4_python
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, langsmith-0.16.12
+collecting ... collected 17 items
+
+tests/test_clinical_agent.py::test_routing[Give me the subjects who had Adverse events of Moderate severity.-expected0] PASSED [  5%]
+tests/test_clinical_agent.py::test_routing[Which patients reported Headache?-expected1] PASSED [ 11%]
+tests/test_clinical_agent.py::test_routing[Subjects with headaches-expected2] PASSED [ 17%]
+tests/test_clinical_agent.py::test_routing[Show me subjects with cardiac adverse events.-expected3] PASSED [ 23%]
+tests/test_clinical_agent.py::test_routing[Any nervous system disorders?-expected4] PASSED [ 29%]
+tests/test_clinical_agent.py::test_routing[Who experienced Application site pruritus?-expected5] PASSED [ 35%]
+tests/test_clinical_agent.py::test_routing[Which patients reported pruritus?-expected6] PASSED [ 41%]
+tests/test_clinical_agent.py::test_routing[Who had a serious adverse event?-expected7] PASSED [ 47%]
+tests/test_clinical_agent.py::test_routing[Show drug-related adverse events-expected8] PASSED [ 52%]
+tests/test_clinical_agent.py::test_routing[Which patients had a fatal outcome?-expected9] PASSED [ 58%]
+tests/test_clinical_agent.py::test_routing[Patients who had moderate vomiting-expected10] PASSED [ 64%]
+tests/test_clinical_agent.py::test_counts_match_pandas PASSED            [ 70%]
+tests/test_clinical_agent.py::test_exact_term_does_not_match_longer_terms PASSED [ 76%]
+tests/test_clinical_agent.py::test_unknown_column_is_rejected PASSED     [ 82%]
+tests/test_clinical_agent.py::test_chain_parses_llm_json_reply PASSED    [ 88%]
+tests/test_clinical_agent.py::test_prompt_contains_schema_and_values PASSED [ 94%]
+tests/test_clinical_agent.py::test_default_llm_selection PASSED          [100%]
+
+============================== 17 passed in 1.09s ==============================
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+Python 3.13.18

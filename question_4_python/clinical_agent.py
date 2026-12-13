@@ -1,0 +1,463 @@
+"""
+GenAI Clinical Data Assistant (Question 4).
+
+Turns a free-text safety question, e.g. "Which subjects had severe AEs?", into
+a structured Pandas filter on the SDTM AE dataset and returns the matching
+subjects.
+
+Flow:  Prompt -> LLM -> Parse (structured JSON) -> Execute (Pandas)
+
+* Schema: ``AE_SCHEMA`` describes each relevant AE column in plain language:
+  what it means, how its values should be matched, and value synonyms (e.g.
+  "related" means POSSIBLE or PROBABLE). At start-up the agent adds the
+  column's actual values from the data, so the LLM sees which values exist.
+  The schema is the only place column meaning is defined. There are no
+  per-question routing rules.
+* LLM: with ``OPENAI_API_KEY`` set, an OpenAI chat model is used through
+  LangChain. Without a key, ``MockSchemaLLM`` stands in. It is a LangChain
+  chat model that reads the same prompt and answers with the same JSON
+  contract, so the rest of the chain is identical either way.
+* Parse: the reply is validated against the ``FilterSpec`` Pydantic model:
+  ``target_column`` and ``filter_value``, plus optional
+  ``additional_filters`` for questions with more than one condition.
+* Execute: ``apply_filters`` filters the AE dataframe and returns the number
+  of unique USUBJIDs and the IDs.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field, field_validator
+
+# ---------------------------------------------------------------------------
+# 1. Schema definition
+# ---------------------------------------------------------------------------
+# match: "exact"    -> the value must equal a stored value (case-insensitive)
+#        "contains" -> the value may be part of a stored value
+#                      (e.g. CARDIAC -> CARDIAC DISORDERS)
+# synonyms: reviewer wording -> stored value(s)
+AE_SCHEMA: dict[str, dict[str, Any]] = {
+    "AESEV": {
+        "label": "Severity/Intensity",
+        "description": ("Severity or intensity of the adverse event: how bad or strong it was."),
+        "match": "exact",
+        "synonyms": {},
+    },
+    "AETERM": {
+        "label": "Reported Term for the Adverse Event",
+        "description": (
+            "Name of a specific adverse event, symptom or condition, e.g. "
+            "HEADACHE, NAUSEA, RASH. Use when the user names a condition."
+        ),
+        "match": "exact",
+        "synonyms": {},
+    },
+    "AESOC": {
+        "label": "Primary System Organ Class",
+        "description": (
+            "Body system or organ class affected, e.g. cardiac, skin, nervous "
+            "system, gastrointestinal, psychiatric. Use when the user asks "
+            "about a body system rather than one condition; the filter value "
+            "may be the key word of the class, e.g. CARDIAC."
+        ),
+        "match": "contains",
+        "synonyms": {},
+    },
+    "AESER": {
+        "label": "Serious Event",
+        "description": "Whether the adverse event was serious (SAE).",
+        "match": "exact",
+        "synonyms": {"serious": ["Y"], "sae": ["Y"], "non-serious": ["N"]},
+    },
+    "AEREL": {
+        "label": "Causality",
+        "description": ("Investigator's assessment of the relationship to study drug."),
+        "match": "exact",
+        "synonyms": {
+            "related": ["POSSIBLE", "PROBABLE"],
+            "drug-related": ["POSSIBLE", "PROBABLE"],
+            "unrelated": ["NONE", "REMOTE"],
+            "not related": ["NONE", "REMOTE"],
+        },
+    },
+    "AEOUT": {
+        "label": "Outcome of Adverse Event",
+        "description": "Outcome of the event, e.g. recovered, fatal.",
+        "match": "exact",
+        "synonyms": {
+            "recovered": ["RECOVERED/RESOLVED"],
+            "died": ["FATAL"],
+            "death": ["FATAL"],
+        },
+    },
+}
+
+
+def schema_to_text(schema: dict[str, dict[str, Any]], ae: pd.DataFrame) -> str:
+    """Render the schema, with the values present in ``ae``, as LLM context.
+
+    Each column is one line:
+    ``- COL (label) | match: exact | synonyms: a=>X;Y | values: V1; V2``
+    """
+    lines = []
+    for col, meta in schema.items():
+        values = sorted(ae[col].dropna().astype(str).str.upper().unique())
+        synonyms = "; ".join(f"{k}=>{'/'.join(v)}" for k, v in meta["synonyms"].items())
+        lines.append(
+            f"- {col} ({meta['label']}): {meta['description']}"
+            f" | match: {meta['match']}"
+            f" | synonyms: {synonyms or 'none'}"
+            f" | values: {'; '.join(values)}"
+        )
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# 2. Structured output contract
+# ---------------------------------------------------------------------------
+class Filter(BaseModel):
+    """One column filter."""
+
+    target_column: str = Field(description="AE dataset column to filter on.")
+    filter_value: str | list[str] = Field(
+        description="Value to search for (or list of values, any of which match), "
+        "written as stored in the dataset."
+    )
+
+    @field_validator("target_column")
+    @classmethod
+    def _upper_column(cls, v: str) -> str:
+        return v.strip().upper()
+
+    def values(self) -> list[str]:
+        vals = self.filter_value if isinstance(self.filter_value, list) else [self.filter_value]
+        return [str(v).strip().upper() for v in vals]
+
+
+class FilterSpec(Filter):
+    """Structured JSON the LLM must return.
+
+    ``target_column`` / ``filter_value`` hold the main condition, as the
+    assessment requires. ``additional_filters`` holds any further conditions
+    of the same question (combined with AND), e.g. "severe vomiting" ->
+    AETERM = VOMITING plus AESEV = SEVERE.
+    """
+
+    additional_filters: list[Filter] = Field(
+        default_factory=list,
+        description="Further conditions in the same question, combined with AND.",
+    )
+
+    def all_filters(self) -> list[Filter]:
+        return [Filter(target_column=self.target_column, filter_value=self.filter_value)] + list(
+            self.additional_filters
+        )
+
+
+SYSTEM_PROMPT = """You are a clinical data assistant for an SDTM AE (adverse events) dataset.
+Translate the user's question into filters on the dataset columns below.
+
+Columns (description | match type | value synonyms | values present in the data):
+{schema}
+
+Rules:
+- Use only the columns listed above.
+- filter_value must be written as stored (upper case). For "exact" columns use
+  one of the listed values; for "contains" columns a key word of the value is
+  enough (e.g. CARDIAC). Use the synonyms to translate the user's wording.
+- If a synonym maps to several values, give filter_value as a JSON list.
+- Put the main condition in target_column/filter_value. If the question has
+  more conditions (e.g. a severity AND a condition), put them in
+  additional_filters.
+- Respond with JSON only.
+
+{format_instructions}"""
+
+
+# ---------------------------------------------------------------------------
+# Mock LLM: used when no API key is available
+# ---------------------------------------------------------------------------
+_STOP = {
+    "a",
+    "an",
+    "and",
+    "any",
+    "are",
+    "by",
+    "did",
+    "experienced",
+    "find",
+    "for",
+    "give",
+    "had",
+    "has",
+    "have",
+    "how",
+    "in",
+    "is",
+    "list",
+    "many",
+    "me",
+    "of",
+    "on",
+    "or",
+    "patient",
+    "patients",
+    "reported",
+    "show",
+    "subject",
+    "subjects",
+    "that",
+    "the",
+    "their",
+    "to",
+    "was",
+    "were",
+    "what",
+    "which",
+    "who",
+    "with",
+    "adverse",
+    "event",
+    "events",
+    "ae",
+    "aes",
+    "issue",
+    "issues",
+    "problem",
+    "problems",
+    "disorder",
+    "disorders",
+    "outcome",
+    "severity",
+    "intensity",
+    "system",
+    "organ",
+    "class",
+}
+
+
+def _norm(word: str) -> str:
+    """Light normalisation so plural forms match: HEADACHES -> HEADACHE."""
+    w = word.lower()
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 3 and w.endswith("s") and not w.endswith("ss") and not w.endswith("us"):
+        return w[:-1]
+    return w
+
+
+def _tokens(text: str) -> list[str]:
+    return [_norm(t) for t in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text.lower())]
+
+
+class MockSchemaLLM(BaseChatModel):
+    """Offline stand-in for a chat model.
+
+    It knows only what is in the prompt: the column lines (match type,
+    synonyms, values) and the question. It finds the longest question phrases
+    that are a stored value or a synonym. For "contains" columns it also
+    accepts a question word that is part of a stored value. Each matched
+    phrase becomes a filter and uses up its words. Nothing is specific to one
+    question or column name: adding a column to the schema is enough for it
+    to be found.
+    """
+
+    @property
+    def _llm_type(self) -> str:
+        return "mock-schema-llm"
+
+    @staticmethod
+    def _parse_prompt(system_text: str) -> dict[str, dict[str, Any]]:
+        cols: dict[str, dict[str, Any]] = {}
+        for line in system_text.splitlines():
+            m = re.match(
+                r"- ([A-Z]+) \(.*?\| match: (\w+) \| synonyms: (.*?) \| values: (.*)$",
+                line.strip(),
+            )
+            if not m:
+                continue
+            col, match_type, syn_text, val_text = m.groups()
+            synonyms = {}
+            if syn_text != "none":
+                for item in syn_text.split("; "):
+                    key, vals = item.split("=>")
+                    synonyms[tuple(_tokens(key))] = vals.split("/")
+            values = [v for v in val_text.split("; ") if v]
+            cols[col] = {"match": match_type, "synonyms": synonyms, "values": values}
+        return cols
+
+    def _generate(
+        self, messages: list[BaseMessage], stop=None, run_manager=None, **kwargs: Any
+    ) -> ChatResult:
+        cols = self._parse_prompt(str(messages[0].content))
+        words = _tokens(str(messages[-1].content))
+
+        # Candidate phrases: (column, values, token tuple). Values and
+        # synonyms are matched as whole phrases of the question.
+        phrases: list[tuple[str, list[str], tuple[str, ...]]] = []
+        for col, meta in cols.items():
+            for value in meta["values"]:
+                phrases.append((col, [value], tuple(_tokens(value))))
+            for key, vals in meta["synonyms"].items():
+                phrases.append((col, vals, key))
+
+        filters: list[dict[str, Any]] = []
+        used = [False] * len(words)
+
+        def take(col: str, vals: list[str]) -> None:
+            for f in filters:
+                if f["target_column"] == col:
+                    return  # one filter per column
+            filters.append(
+                {"target_column": col, "filter_value": vals if len(vals) > 1 else vals[0]}
+            )
+
+        # Longest phrases first, so "application site pruritus" beats "pruritus"
+        for col, vals, toks in sorted(phrases, key=lambda p: -len(p[2])):
+            n = len(toks)
+            if n == 0:
+                continue
+            for i in range(len(words) - n + 1):
+                if tuple(words[i : i + n]) == toks and not any(used[i : i + n]):
+                    take(col, vals)
+                    used[i : i + n] = [True] * n
+
+        # Remaining content words: part of a value in a "contains" column
+        for i, w in enumerate(words):
+            if used[i] or w in _STOP:
+                continue
+            for col, meta in cols.items():
+                if meta["match"] == "contains" and any(w in _tokens(v) for v in meta["values"]):
+                    take(col, [w.upper()])
+                    used[i] = True
+                    break
+
+        if not filters:
+            # Nothing recognised: pass the content words on as a condition name
+            leftover = [w for w in words if w not in _STOP]
+            filters.append({"target_column": "AETERM", "filter_value": " ".join(leftover).upper()})
+
+        # Main filter: the most specific one (a named condition first)
+        filters.sort(key=lambda f: f["target_column"] != "AETERM")
+        payload = dict(filters[0])
+        payload["additional_filters"] = filters[1:]
+        return ChatResult(
+            generations=[ChatGeneration(message=AIMessage(content=json.dumps(payload)))]
+        )
+
+
+# ---------------------------------------------------------------------------
+# 3. Execution
+# ---------------------------------------------------------------------------
+def apply_filters(
+    ae: pd.DataFrame, spec: FilterSpec, schema: dict[str, dict[str, Any]] = AE_SCHEMA
+) -> tuple[int, list[str]]:
+    """Apply every filter in ``spec`` (AND) and return unique subjects.
+
+    Matching is case-insensitive. "exact" columns need a stored value to
+    equal one of the filter values. "contains" columns accept a filter value
+    that is part of the stored value.
+    """
+    mask = pd.Series(True, index=ae.index)
+    for flt in spec.all_filters():
+        col = flt.target_column
+        if col not in schema or col not in ae.columns:
+            raise ValueError(f"Unknown column {col!r} returned by the LLM.")
+        series = ae[col].astype("string").str.upper().str.strip()
+        values = flt.values()
+        if schema[col]["match"] == "contains":
+            pattern = "|".join(re.escape(v) for v in values)
+            col_mask = series.str.contains(pattern, regex=True, na=False)
+        else:
+            col_mask = series.isin(values).fillna(False)
+        mask &= col_mask.astype(bool)
+    ids = sorted(ae.loc[mask, "USUBJID"].dropna().unique().tolist())
+    return len(ids), ids
+
+
+def _op(column: str) -> str:
+    """How a column is matched, for display."""
+    return "contains" if AE_SCHEMA.get(column, {}).get("match") == "contains" else "in"
+
+
+@dataclass
+class QueryResult:
+    question: str
+    spec: FilterSpec
+    n_subjects: int
+    subject_ids: list[str] = field(default_factory=list)
+
+    def __str__(self) -> str:
+        filters = " AND ".join(
+            f"{f.target_column} {_op(f.target_column)} {f.values()}"
+            for f in self.spec.all_filters()
+        )
+        ids = ", ".join(self.subject_ids[:10]) + (" ..." if len(self.subject_ids) > 10 else "")
+        return (
+            f"Q: {self.question}\n"
+            f"   LLM JSON : {self.spec.model_dump_json(exclude_defaults=True)}\n"
+            f"   Filter   : {filters}\n"
+            f"   Unique subjects: {self.n_subjects}\n"
+            f"   USUBJIDs : {ids}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 4. Agent
+# ---------------------------------------------------------------------------
+class ClinicalTrialDataAgent:
+    """Answers free-text questions about the AE dataset."""
+
+    def __init__(
+        self,
+        ae: pd.DataFrame,
+        llm: BaseChatModel | None = None,
+        schema: dict[str, dict[str, Any]] | None = None,
+    ):
+        self.ae = ae
+        self.schema = schema or AE_SCHEMA
+        self.llm = llm or self.default_llm()
+        parser = PydanticOutputParser(pydantic_object=FilterSpec)
+        prompt = ChatPromptTemplate.from_messages(
+            [("system", SYSTEM_PROMPT), ("human", "{question}")]
+        ).partial(
+            schema=schema_to_text(self.schema, ae),
+            format_instructions=parser.get_format_instructions(),
+        )
+        # Prompt -> LLM -> Parse
+        self.chain = prompt | self.llm | parser
+
+    @staticmethod
+    def default_llm() -> BaseChatModel:
+        """OpenAI via LangChain if OPENAI_API_KEY is set, else the mock."""
+        if os.getenv("OPENAI_API_KEY"):
+            from langchain_openai import ChatOpenAI
+
+            return ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"), temperature=0)
+        return MockSchemaLLM()
+
+    def parse_question(self, question: str) -> FilterSpec:
+        """Prompt -> LLM -> Parse: question to validated FilterSpec."""
+        spec: FilterSpec = self.chain.invoke({"question": question})
+        for flt in spec.all_filters():
+            if flt.target_column not in self.schema:
+                raise ValueError(f"LLM returned unknown column {flt.target_column!r}")
+        return spec
+
+    def ask(self, question: str) -> QueryResult:
+        """Full flow: parse the question, then filter the AE data."""
+        spec = self.parse_question(question)
+        n, ids = apply_filters(self.ae, spec, self.schema)
+        return QueryResult(question, spec, n, ids)

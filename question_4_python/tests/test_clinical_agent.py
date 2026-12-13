@@ -1,0 +1,124 @@
+"""Unit tests for the ClinicalTrialDataAgent (run: python -m pytest, from question_4_python/)."""
+
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from clinical_agent import (  # noqa: E402
+    AE_SCHEMA,
+    ClinicalTrialDataAgent,
+    FilterSpec,
+    MockSchemaLLM,
+    apply_filters,
+)
+
+DATA = Path(__file__).resolve().parents[1] / "adae.csv"
+
+
+@pytest.fixture(scope="module")
+def ae() -> pd.DataFrame:
+    return pd.read_csv(DATA)
+
+
+@pytest.fixture(scope="module")
+def agent(ae) -> ClinicalTrialDataAgent:
+    return ClinicalTrialDataAgent(ae, llm=MockSchemaLLM())
+
+
+def subjects(ae: pd.DataFrame, mask: pd.Series) -> list[str]:
+    """Reference answer: a direct Pandas filter."""
+    return sorted(ae.loc[mask, "USUBJID"].unique())
+
+
+# --- Routing: question -> column and value ----------------------------------
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        (
+            "Give me the subjects who had Adverse events of Moderate severity.",
+            [("AESEV", ["MODERATE"])],
+        ),
+        ("Which patients reported Headache?", [("AETERM", ["HEADACHE"])]),
+        ("Subjects with headaches", [("AETERM", ["HEADACHE"])]),
+        ("Show me subjects with cardiac adverse events.", [("AESOC", ["CARDIAC"])]),
+        ("Any nervous system disorders?", [("AESOC", ["NERVOUS SYSTEM DISORDERS"])]),
+        ("Who experienced Application site pruritus?", [("AETERM", ["APPLICATION SITE PRURITUS"])]),
+        ("Which patients reported pruritus?", [("AETERM", ["PRURITUS"])]),
+        ("Who had a serious adverse event?", [("AESER", ["Y"])]),
+        ("Show drug-related adverse events", [("AEREL", ["POSSIBLE", "PROBABLE"])]),
+        ("Which patients had a fatal outcome?", [("AEOUT", ["FATAL"])]),
+        ("Patients who had moderate vomiting", [("AETERM", ["VOMITING"]), ("AESEV", ["MODERATE"])]),
+    ],
+)
+def test_routing(agent, question, expected):
+    spec = agent.parse_question(question)
+    got = [(f.target_column, f.values()) for f in spec.all_filters()]
+    assert got == expected
+
+
+# --- Execution: agent answer equals a direct Pandas filter ------------------
+def test_counts_match_pandas(agent, ae):
+    cases = {
+        "Give me the subjects who had Adverse events of Moderate severity.": ae["AESEV"]
+        == "MODERATE",
+        "Which patients reported Headache?": ae["AETERM"] == "HEADACHE",
+        "Show me subjects with cardiac adverse events.": ae["AESOC"].str.contains("CARDIAC"),
+        "Show drug-related adverse events": ae["AEREL"].isin(["POSSIBLE", "PROBABLE"]),
+        "Patients who had moderate vomiting": (ae["AETERM"] == "VOMITING")
+        & (ae["AESEV"] == "MODERATE"),
+    }
+    for question, mask in cases.items():
+        result = agent.ask(question)
+        assert result.subject_ids == subjects(ae, mask), question
+        assert result.n_subjects == len(result.subject_ids)
+
+
+def test_exact_term_does_not_match_longer_terms(ae):
+    # PRURITUS must not also return APPLICATION SITE PRURITUS
+    spec = FilterSpec(target_column="AETERM", filter_value="pruritus")
+    _, ids = apply_filters(ae, spec)
+    assert ids == subjects(ae, ae["AETERM"] == "PRURITUS")
+
+
+def test_unknown_column_is_rejected(ae):
+    with pytest.raises(ValueError):
+        apply_filters(ae, FilterSpec(target_column="AEFOO", filter_value="X"))
+
+
+# --- Real-LLM path: same chain, LLM replaced by a scripted chat model -------
+def test_chain_parses_llm_json_reply(ae):
+    """A real LLM's reply (JSON, here inside a code fence) is parsed and executed."""
+    reply = (
+        "```json\n"
+        + json.dumps({"target_column": "aesev", "filter_value": "Severe", "additional_filters": []})
+        + "\n```"
+    )
+    agent = ClinicalTrialDataAgent(ae, llm=FakeListChatModel(responses=[reply]))
+    result = agent.ask("Who had severe events?")
+    assert result.spec.target_column == "AESEV"
+    assert result.subject_ids == subjects(ae, ae["AESEV"] == "SEVERE")
+
+
+def test_prompt_contains_schema_and_values(ae):
+    agent = ClinicalTrialDataAgent(ae, llm=MockSchemaLLM())
+    messages = agent.chain.first.invoke({"question": "x"}).to_messages()
+    system = messages[0].content
+    for col in AE_SCHEMA:
+        assert f"- {col} (" in system
+    assert "MODERATE" in system and "CARDIAC DISORDERS" in system
+
+
+def test_default_llm_selection(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert isinstance(ClinicalTrialDataAgent.default_llm(), MockSchemaLLM)
+    pytest.importorskip("langchain_openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
+    from langchain_openai import ChatOpenAI
+
+    assert isinstance(ClinicalTrialDataAgent.default_llm(), ChatOpenAI)
