@@ -1,5 +1,5 @@
 Script : question_4_python/-m pytest -v
-Run at : 2026-12-13 22:16:11 UTC
+Run at : 2026-12-13 23:13:19 UTC
 ==============================================================
 ============================= test session starts ==============================
 platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
@@ -48,7 +48,7 @@ tests/test_clinical_agent.py::test_expanded_synonyms_and_values_with_not[Subject
 tests/test_clinical_agent.py::test_drug_related_and_serious_is_two_subjects PASSED [ 97%]
 tests/test_clinical_agent.py::test_recorded_llm_replies_replay_correctly PASSED [100%]
 
-============================== 37 passed in 1.36s ==============================
+============================== 37 passed in 1.56s ==============================
 
 ==============================================================
 Exit status: 0 (SUCCESS - no errors)

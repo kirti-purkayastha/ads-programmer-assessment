@@ -94,6 +94,12 @@ question_4_python/tests (pytest)                        OK
 
 Package versions used: sdtm.oak 0.2.0, admiral 1.6.1, pharmaverseraw 0.1.1, pharmaversesdtm 1.6.0, pharmaverseadam 1.4.0, gtsummary 2.7.0, gt 1.4.0, ggplot2 3.4.4, dplyr 1.2.1, testthat 3.2.1; pandas 3.0.5, pydantic 2.13.5, langchain-core 1.9.4, langchain-openai 1.8.9.
 
+**Also verified on Posit Cloud** (R 4.6.2, ggplot2 4.0.5, testthat 3.3.2): all 10 lines `OK`.
+
+**The R tests fail rather than skip.** `tests/run_tests.R` first checks that every package the tests use is installed and names any that are missing. It then fails the run if any test is skipped: testthat 3.3+ silently *skips* a test file whose package is missing, which would otherwise look like an error-free run.
+
+**Troubleshooting (Posit Cloud):** if an install is interrupted, R leaves a lock folder behind and later installs fail with `failed to lock directory … Try removing …/00LOCK-<package>`. Delete the folder named in the message and install again. If installing from source runs out of memory on the free plan, use the default pre-built install instead: `Rscript -e 'install.packages("pharmaverseadam")'`.
+
 ---
 
 ## Question 1 – SDTM DS domain (`{sdtm.oak}`)
@@ -232,7 +238,7 @@ The LLM handles what the mock can't: "diarrhea" → DIARRHOEA (18), "heart attac
 | Q1 vs `pharmaversesdtm::ds` | ✅ 850 / 850 records, 12 / 12 variables |
 | Q2 re-derivation without admiral | ✅ 0 differences, 306 subjects |
 | Q3 table cells re-counted | ✅ 1,016 / 1,016 |
-| R unit tests (testthat) | ✅ 1,054 expectations passed |
+| R unit tests (testthat) | ✅ 1,054 expectations passed, none skipped |
 | Python unit tests (pytest) | ✅ 37 passed |
 | `lintr` (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code) | ✅ 0 findings |
 | `ruff check` / `ruff format` | ✅ clean |

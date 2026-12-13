@@ -29,7 +29,8 @@ test_that("DSCAT follows the aCRF rules", {
 
 test_that("OTHERSP is mapped to both DSTERM and DSDECOD", {
   other <- ds[ds$DSCAT == "OTHER EVENT", ]
-  expect_identical(other$DSTERM, other$DSDECOD)
+  # compare values only: the two columns carry different variable labels
+  expect_identical(as.vector(other$DSTERM), as.vector(other$DSDECOD))
   expect_setequal(unique(other$DSTERM), toupper(unique(na.omit(raw$OTHERSP))))
 })
 
