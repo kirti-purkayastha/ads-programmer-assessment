@@ -1,0 +1,49 @@
+Script : tests/run_tests.R
+Run at : 2026-12-13 21:25:42 UTC
+==============================================================
+v | F W  S  OK | Context
+
+/ |          0 | q1-ds                                                          
+| |          3 | q1-ds                                                          
+v |         19 | q1-ds
+
+/ |          0 | q2-adsl                                                        
+- |          1 | q2-adsl                                                        
+/ |          4 | q2-adsl                                                        
+v |         15 | q2-adsl
+
+/ |          0 | q3-tlg                                                         
+/ |         28 | q3-tlg                                                         
+/ |         76 | q3-tlg                                                         
+- |        125 | q3-tlg                                                         
+- |        173 | q3-tlg                                                         
+- |        225 | q3-tlg                                                         
+v |        261 | q3-tlg
+
+== Results =====================================================================
+Duration: 1.4 s
+
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 295 ]
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3
