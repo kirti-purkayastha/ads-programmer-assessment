@@ -5,11 +5,13 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 | # | Question | Main packages | Folder | Verified by |
 |---|----------|---------------|--------|-------------|
 | 1 | SDTM DS (Disposition) domain | `{sdtm.oak}` | [`question_1_sdtm/`](question_1_sdtm) | Matches `pharmaversesdtm::ds` on all 850 records × 12 variables |
-| 2 | ADaM ADSL (Subject-Level) dataset | `{admiral}` | [`question_2_adam/`](question_2_adam) | Independent re-derivation matches on all 306 subjects |
-| 3 | TEAE summary table + 2 AE plots | `{gtsummary}`, `{ggplot2}` | [`question_3_tlg/`](question_3_tlg) | Every table cell re-counted independently; matches the sample output |
-| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 17 pytest tests, incl. the LLM-reply path |
+| 2 | ADaM ADSL (Subject-Level) dataset | `{admiral}` | [`question_2_adam/`](question_2_adam) | Re-derivation without admiral matches on all 306 subjects |
+| 3 | TEAE summary table + 2 AE plots | `{gtsummary}`, `{ggplot2}` | [`question_3_tlg/`](question_3_tlg) | All 1,016 table cells (254 rows × 4 columns) re-counted by the tests; matches the sample output |
+| 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 23 pytest tests, incl. the LLM-reply path |
 
-**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 295 R test expectations (testthat) and 17 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
+**Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 23 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
+
+**Where the brief is ambiguous, the brief wins.** Data issues that a literal reading exposes are implemented as specified and raised as queries in the logs and below, not silently "fixed" (see ITTFL in Q2).
 
 ---
 
@@ -73,7 +75,7 @@ pip install -r question_4_python/requirements.txt
 bash run_all.sh
 ```
 
-All paths are relative to the repository root, so run scripts from there; each one also runs on its own, e.g. `Rscript question_2_adam/create_adsl.R`. `run_all.sh` writes a log for every program, ending with the exit status and `sessionInfo()`. It exits non-zero if anything fails. Expected output:
+All paths are relative to the repository root, so run scripts from there; each one also runs on its own, e.g. `Rscript question_2_adam/create_adsl.R`. `run_all.sh` writes a log for every program, with the exit status and the package versions used. For R, `sessionInfo()` runs in the same R session as the script, so the log lists the packages that were actually loaded. It exits non-zero if anything fails. Expected output:
 
 ```
 question_1_sdtm/01_create_ds_domain.R                   OK
@@ -111,10 +113,10 @@ The script follows the Pharmaverse AE example: `generate_oak_id_vars()`, then on
 | DSSTDY | relative to `DM.RFSTDTC`, no day 0 | `derive_study_day()` |
 
 **Design decisions**
-* **CT spellings.** `{sdtm.oak}` matches raw values exactly. Four eCRF spellings differ from the brief's CT, e.g. "Completed" vs "Complete". They are added as extra collected values; the raw data is not edited.
+* **CT spellings.** `{sdtm.oak}` matches raw values exactly. Four eCRF spellings differ from the brief's CT, e.g. "Completed" vs "Complete". They are added as extra collected values inside the program; the raw data and `sdtm_ct.csv` are not edited. In production this would also go to the CT owner as a query.
 * **"Randomized"** is not an NCOMPLT (C66727) term. CDISC CT has it in the Protocol Milestone codelist (C114118, C25196), so that term is added and every DSDECOD goes through `assign_ct()`.
 * **Each CT mapping gets only its own records.** Called with `condition_add()`, `assign_ct()` checks every raw value against the CT and prints misleading "could not be mapped" messages. Each record type is therefore mapped from its own subset and the results are combined, which keeps the log clean.
-* **No hard-coded identifiers or visit schedule.** USUBJID comes from DM and VISITNUM from SV. The script stops if a subject or visit is not found.
+* **No hard-coded identifiers or visit schedule.** USUBJID comes from DM and VISITNUM from SV. The script stops if a subject or visit is not found. SV isn't among the brief's listed inputs, but the raw data has only visit names and the brief gives no visit schedule, so SV (the study's own visit record) is the source for VISITNUM.
 * **`derive_study_day()` side effect.** It converts the date to `Date`, which would also blank a partial date. It runs on a copy, so DSSTDTC stays an ISO 8601 character string.
 * **Verification.** Built-in checks run on every execution. `02_qc_compare_ds.R` compares with `pharmaversesdtm::ds`, which was built from the same raw data: **all 850 records match on all 12 variables**.
 
@@ -128,14 +130,15 @@ DM is the starting point, as in the admiral ADSL vignette. The template variable
 |---|---|
 | AGEGR9 / AGEGR9N | `derive_vars_cat()` with a condition lookup: `<18`=1, `18 - 50`=2, `>50`=3 (missing age stays missing) |
 | TRTSDTM / TRTSTMF | `derive_vars_dtm(highest_imputation = "h", time_imputation = "first")` on EX, then `derive_vars_merged(mode = "first")` over valid-dose records with a complete date |
-| ITTFL | `"Y"` if ARM is populated, else `"N"` (see the data note below) |
+| ITTFL | `"Y"` if DM.ARM is populated, else `"N"`, exactly as specified (see the spec query below) |
 | LSTAVLDT | `derive_vars_extreme_event(mode = "last")` over four events: VS (valid result, complete date), AE onset, DS start, ADSL.TRTEDTM. "Complete" means no date imputation |
 
 **Design decisions**
 * **Valid dose** (`EXDOSE > 0`, or `EXDOSE == 0` and EXTRT contains "PLACEBO") is defined once and used for TRTSDTM, TRTEDTM and SAFFL.
 * **"Only seconds missing → no flag."** admiral's `ignore_seconds_flag = TRUE` does this only for data that never collects seconds; it **stops with an error** as soon as any record has seconds. The unit tests caught this. The code instead lets admiral flag the case `"S"` and then clears it, which follows the spec for any data. The tests cover complete times, missing seconds, missing minutes, missing time and partial dates. In this study every EXSTDTC is date-only, so all treated subjects have `TRTSTMF = "H"`.
-* **ITTFL, a data note.** This legacy pilot DM never leaves ARM blank: the 52 screen failures have `ARM = "Screen Failure"`, where SDTMIG 3.3+ would leave ARM null and use ARMNRS. Read literally, the rule would flag all 306 subjects as randomized. ARM values that only say a subject was never assigned therefore count as missing. The result is checked against the data: ITTFL = "Y" for exactly the **254** subjects with a RANDOMIZED record in DS. The log prints both counts.
-* **Verification.** `02_qc_adsl.R` re-derives AGEGR9/N, TRTSDTM, TRTSTMF, ITTFL and LSTAVLDT from SDTM with plain dplyr/stringr, without admiral. **0 differences across 306 subjects.** TRTSDTM also matches `pharmaverseadam::adsl`.
+* **ITTFL follows the spec, with a spec query.** The rule is implemented as written. In this legacy pilot DM, ARM is never blank: the 52 screen failures have `ARM = "Screen Failure"`, where SDTMIG 3.3+ would leave ARM null and use ARMNRS. So all 306 subjects get ITTFL = "Y", although DS has a RANDOMIZED record for only 254 of them. Rather than reinterpret the spec in code, the program logs both counts as a query for the study team.
+* **LSTAVLDT uses this spec's four sources only:** VS, AE onset, DS, and the last valid dose. `pharmaverseadam::adsl` has a similar variable (LSTALVDT) built from different sources (AE start and end, LB, treatment end). The two differ for 63 subjects (by up to 266 days), and pharmaverseadam leaves screen failures missing while this spec's DS and VS dates give them a date. That is expected, not a defect: different rules give different dates.
+* **Verification.** `02_qc_adsl.R` re-derives AGEGR9/N, TRTSDTM, TRTSTMF, ITTFL and LSTAVLDT from SDTM with plain dplyr/stringr, without admiral: **0 differences across 306 subjects.** This is a self-QC written by the same author, not an independent second programmer, so it confirms the implementation matches the author's reading of the spec. TRTSDTM also matches `pharmaverseadam::adsl`.
 
 ## Question 3 – TLG: adverse events reporting
 
@@ -144,11 +147,11 @@ DM is the starting point, as in the admiral ADSL vignette. The template variable
 1. **`01_create_ae_summary_table.R` → `output/ae_summary_table.html`** (FDA Table 10 layout)
    * TEAEs (`TRTEMFL == "Y"`). Rows are AESOC with AETERM nested inside, plus an overall "Treatment Emergent AEs" row. Columns are ACTARM and Total. Cells are subject n (%).
    * `tbl_hierarchical(id = USUBJID, denominator = adsl)` counts each subject once per row. The denominator is the safety population (N = 86 / 72 / 96 / 254). `sort_hierarchical("descending")` sorts by frequency.
-   * Matches the sample output exactly (e.g. 65 (76%), 68 (94%), 84 (88%)). The same numbers are saved to `ae_summary_table.csv`, and the tests re-count **every cell** independently.
+   * Matches the sample output exactly (e.g. 65 (76%), 68 (94%), 84 (88%)). The same numbers are saved to `ae_summary_table.csv`. The tests re-count every cell of every row (all 4 columns) from ADAE and check the formatting, including gtsummary's rounding of exact halves (9/72 = 12.5% → 13%, as in the sample).
 2. **`02_create_visualizations.R`**
-   * `output/ae_severity_by_treatment.png`: AE counts by arm, stacked by AESEV.
-   * `output/top10_ae_incidence.png`: the 10 AETERMs with the highest subject incidence, with exact 95% Clopper-Pearson CIs from `binom.test()`.
-   * **Denominator:** as in the sample, incidence uses the n = 225 subjects in ADAE. For incidence over the whole safety population, set `denom` to 254; this is commented in the code.
+   * `output/ae_severity_by_treatment.png`: AE records (events, all of ADAE, as the brief specifies) by arm, stacked by AESEV. Colours and layout follow the sample output; a caption states what is counted.
+   * `output/top10_ae_incidence.png`: the 10 AETERMs with the highest subject incidence, with exact 95% Clopper-Pearson CIs from `binom.test()`. Terms with equal counts (APPLICATION SITE IRRITATION and DERMATITIS, 21 each) are ordered as in the sample, and the rule is written in the code. There is no tie at the 10th place (17 vs 16).
+   * **Denominator:** as in the sample output (n = 225), incidence is divided by the subjects in ADAE, i.e. those with at least one AE. The usual definition of incidence divides by the safety population (254); set `denom` to 254 for that. This is commented in the code.
 
 ## Question 4 – GenAI Clinical Data Assistant (Python, bonus)
 
@@ -162,7 +165,8 @@ question ─► prompt (schema + values in the data) ─► LLM ─► Pydantic 
 * **Schema definition.** `AE_SCHEMA` describes AESEV, AETERM, AESOC, AESER, AEREL and AEOUT: meaning, match type (exact or contains) and value synonyms, e.g. *related* → POSSIBLE/PROBABLE and *serious* → Y. At start-up the agent adds each column's actual values from the data, so the LLM knows which values exist. The schema is the only place column meaning is defined; the code has no per-question rules.
 * **LLM.** With `OPENAI_API_KEY` set, the agent uses `ChatOpenAI` (`gpt-4o-mini`, temperature 0) through LangChain. Without a key it uses `MockSchemaLLM`, a LangChain chat model that reads **the same prompt** and returns **the same JSON**. It matches question phrases to the values and synonyms in the prompt, longest phrase first and tolerant of plurals. The brief allows a mock; the Prompt → Parse → Execute flow is identical either way.
 * **Structured output.** `FilterSpec` holds the required `target_column` and `filter_value` (a value or a list of values). Optional `additional_filters` handle multi-condition questions ("moderate vomiting" → AETERM = VOMITING **and** AESEV = MODERATE). Unknown columns are rejected.
-* **Execution.** Exact columns use case-insensitive equality, so "PRURITUS" does not also return "APPLICATION SITE PRURITUS". AESOC uses contains, so "CARDIAC" finds "CARDIAC DISORDERS". Filters are combined with AND.
+* **Execution.** Exact columns use case-insensitive equality, so "PRURITUS" does not also return "APPLICATION SITE PRURITUS". AESOC uses contains, so "CARDIAC" finds "CARDIAC DISORDERS". Values of one filter are combined with OR ("headache or nausea"), different filters with AND.
+* **No silent zeros.** Every column and value is checked against the data before filtering. A question the mock can't interpret, or a value an LLM invents ("DIARRHEA" when the data says DIARRHOEA), returns **"could not map"** rather than a confident 0 subjects.
 
 To run (from `question_4_python/`):
 
@@ -174,7 +178,7 @@ python test_agent.py
 python -m pytest
 ```
 
-To use the real model: `OPENAI_API_KEY=sk-... python test_agent.py`. The tests cover routing for 11 question types, checks that every answer equals a direct Pandas filter, and the real-LLM path (a scripted chat model returning fenced JSON through the same chain). Example (mock LLM):
+To use the real model: `OPENAI_API_KEY=sk-... python test_agent.py`. The tests cover routing, OR values, synonyms, "could not map" answers, checks that every answer equals a direct Pandas filter, and the real-LLM path (a scripted chat model returning JSON through the same chain, including an invented value). Example (mock LLM):
 
 ```
 Q: Give me the subjects who had Adverse events of Moderate severity.
@@ -188,17 +192,22 @@ Q: Show me subjects with cardiac adverse events.
    Unique subjects: 44
 ```
 
-*Limitation:* the offline mock only recognises wording that appears in the schema or the data. A question like "stomach ache" needs a real LLM to map it to ABDOMINAL PAIN; that is exactly what the LLM is for.
+**Limitations**
+* The offline mock only recognises wording that appears in the schema or the data. A question like "stomach ache" needs a real LLM to map it to ABDOMINAL PAIN; with the mock it is reported as "could not map".
+* The OpenAI path has not been run against the live API, because no key was available. Its parsing and execution are tested with a scripted chat model.
+* The prompt lists every value of each column. That is fine for this study (about 240 terms) but would not scale to a full MedDRA dictionary. A production version would first retrieve candidate terms (e.g. fuzzy or embedding search) and give only those to the LLM.
+* An OR across different columns ("cardiac events or severe events") can't be expressed; filters on different columns are always combined with AND. The brief asks for one target column per question.
 
 ## Quality checks
 
 | Check | Result |
 |---|---|
-| All programs run error-free (`run_all.sh`) | ✅ 9 / 9, with logs |
+| All programs run error-free (`run_all.sh`) | ✅ 9 / 9, with logs incl. package versions |
 | Q1 vs `pharmaversesdtm::ds` | ✅ 850 / 850 records, 12 / 12 variables |
-| Q2 independent re-derivation | ✅ 0 differences, 306 subjects |
-| R unit tests (testthat) | ✅ 295 expectations passed |
-| Python unit tests (pytest) | ✅ 17 passed |
+| Q2 re-derivation without admiral | ✅ 0 differences, 306 subjects |
+| Q3 table cells re-counted | ✅ 1,016 / 1,016 |
+| R unit tests (testthat) | ✅ 1,054 expectations passed |
+| Python unit tests (pytest) | ✅ 23 passed |
 | `lintr` (tidyverse style; `object_usage_linter` off for column names in dplyr/admiral code) | ✅ 0 findings |
 | `ruff check` / `ruff format` | ✅ clean |
 
@@ -206,4 +215,4 @@ Q: Show me subjects with cardiac adverse events.
 
 * `{sdtm.oak}`'s one-call-per-variable approach makes the aCRF annotations easy to trace in code. Its CT mapping needs exact collected values, and conditional mappings need care to keep the log clean.
 * `{admiral}` turns rules like "last known alive date" into a short, declarative list of events. Its convenience flags have preconditions: `ignore_seconds_flag` assumes seconds are never collected. Unit tests on synthetic edge cases find this kind of problem before real data does.
-* Independent double programming, and checking derived data against the source (ITTFL vs DS milestones), catch issues that reading the spec alone misses, such as how this study codes screen failures in ARM.
+* Checking derived data against the source (ITTFL vs DS milestones) catches issues that reading the spec alone misses, such as how this study codes screen failures in ARM. The right response is to implement the spec and raise the issue, not to quietly change the rule.

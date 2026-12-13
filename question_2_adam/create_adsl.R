@@ -113,14 +113,12 @@ adsl <- adsl %>%
 
 # -----------------------------------------------------------------------------
 # 5. ITTFL
-#    Spec: "Y" if DM.ARM is not missing, else "N" (randomized subjects).
-#    Data note: this legacy CDISC pilot DM never leaves ARM blank. The 52
-#    screen failures have ARM = "Screen Failure" (SDTMIG 3.3+ would leave ARM
-#    null and give the reason in ARMNRS). Read literally, the rule would flag
-#    every subject, screen failures included, as randomized. derive_ittfl()
-#    therefore treats ARM values that only say "never assigned" as missing.
-#    Section 9 checks the result against the RANDOMIZED milestone in DS and
-#    logs the literal count for transparency.
+#    Spec: "Y" if DM.ARM is not missing, else "N". Implemented as written
+#    (derive_ittfl() in adsl_functions.R).
+#    Spec query: in this legacy DM the 52 screen failures have
+#    ARM = "Screen Failure" (SDTMIG 3.3+ would leave ARM missing), so the
+#    rule flags them "Y" too, although DS has no RANDOMIZED record for them.
+#    Section 9 logs both counts so the study team can confirm the intent.
 # -----------------------------------------------------------------------------
 adsl <- adsl %>%
   mutate(ITTFL = derive_ittfl(ARM))
@@ -252,7 +250,8 @@ n_randomized_ds <- n_distinct(ds$USUBJID[ds$DSDECOD == "RANDOMIZED"])
 stopifnot(
   nrow(adsl) == nrow(dm),                       # one record per DM subject
   !anyDuplicated(adsl$USUBJID),
-  sum(adsl$ITTFL == "Y") == n_randomized_ds,    # ITTFL agrees with DS milestone
+  # ITTFL follows the spec: "Y" exactly when ARM is populated
+  all((adsl$ITTFL == "Y") == !is.na(adsl$ARM)),
   # every non-missing age is grouped
   all(is.na(adsl$AGE) == is.na(adsl$AGEGR9)),
   # alive at least until the last dose
@@ -262,12 +261,12 @@ stopifnot(
 cat("ADSL records:", nrow(adsl), "\n\n")
 cat("AGEGR9 x AGEGR9N:\n")
 print(as.data.frame(count(adsl, AGEGR9, AGEGR9N)))
-cat("\nITTFL by ARM (subjects with a RANDOMIZED record in DS:",
-    n_randomized_ds, ")\n")
+cat("\nITTFL by ARM:\n")
 print(as.data.frame(count(adsl, ARM, ITTFL)))
-cat("For comparison, a literal 'ARM is not NA' rule would flag",
-    sum(!is.na(adsl$ARM)), "of", nrow(adsl),
-    "subjects as randomized, including the screen failures.\n")
+cat("Spec query: ITTFL = 'Y' for", sum(adsl$ITTFL == "Y"),
+    "subjects; DS has a RANDOMIZED record for", n_randomized_ds,
+    "of them. The difference is the screen failures, whose ARM is",
+    "'Screen Failure' rather than missing.\n")
 cat("\nTRTSTMF (all EXSTDTC values are date-only,",
     "so the time is imputed -> 'H'):\n")
 print(as.data.frame(count(adsl, TRTSTMF)))

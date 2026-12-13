@@ -1,33 +1,44 @@
 Script : tests/run_tests.R
-Run at : 2026-12-13 21:25:42 UTC
+Run at : 2026-12-13 21:49:57 UTC
 ==============================================================
 v | F W  S  OK | Context
 
 / |          0 | q1-ds                                                          
-| |          3 | q1-ds                                                          
+- |          5 | q1-ds                                                          
 v |         19 | q1-ds
 
 / |          0 | q2-adsl                                                        
 - |          1 | q2-adsl                                                        
-/ |          4 | q2-adsl                                                        
+\ |          6 | q2-adsl                                                        
 v |         15 | q2-adsl
 
 / |          0 | q3-tlg                                                         
-/ |         28 | q3-tlg                                                         
-/ |         76 | q3-tlg                                                         
-- |        125 | q3-tlg                                                         
-- |        173 | q3-tlg                                                         
-- |        225 | q3-tlg                                                         
-v |        261 | q3-tlg
+- |         33 | q3-tlg                                                         
+| |         91 | q3-tlg                                                         
+- |        149 | q3-tlg                                                         
+- |        213 | q3-tlg                                                         
+- |        273 | q3-tlg                                                         
+/ |        332 | q3-tlg                                                         
+/ |        388 | q3-tlg                                                         
+- |        437 | q3-tlg                                                         
+| |        483 | q3-tlg                                                         
+| |        547 | q3-tlg                                                         
+\ |        610 | q3-tlg                                                         
+\ |        670 | q3-tlg                                                         
+/ |        732 | q3-tlg                                                         
+| |        791 | q3-tlg                                                         
+\ |        854 | q3-tlg                                                         
+\ |        914 | q3-tlg                                                         
+/ |        972 | q3-tlg                                                         
+v |        1020 | q3-tlg [1.8s]
 
 == Results =====================================================================
-Duration: 1.4 s
+Duration: 2.6 s
 
-[ FAIL 0 | WARN 0 | SKIP 0 | PASS 295 ]
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 1054 ]
 
-==============================================================
-Exit status: 0 (SUCCESS - no errors)
-==============================================================
+============================================================== 
+Session info (same R session as the script)
 R version 4.3.3 (2024-02-29)
 Platform: x86_64-pc-linux-gnu (64-bit)
 Running under: Ubuntu 24.04.5 LTS
@@ -45,5 +56,25 @@ tzcode source: system (glibc)
 attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
+other attached packages:
+[1] admiral_1.6.1  testthat_3.2.1
+
 loaded via a namespace (and not attached):
-[1] compiler_4.3.3
+ [1] dplyr_1.2.1           compiler_4.3.3        brio_1.1.5           
+ [4] tidyselect_1.2.1      xml2_1.3.6            stringr_1.5.1        
+ [7] pharmaverseadam_1.4.0 tidyr_1.3.1           pharmaverseraw_0.1.1 
+[10] R6_2.6.1              generics_0.1.3        admiraldev_1.6.1     
+[13] knitr_1.52            tibble_3.2.1          desc_1.4.3           
+[16] rprojroot_2.0.4       lubridate_1.9.3       pillar_1.9.0         
+[19] rlang_1.3.0           utf8_1.2.4            stringi_1.8.3        
+[22] roxygen2_8.1.2        xfun_0.63             pkgload_1.5.3        
+[25] otel_0.3.0            pharmaversesdtm_1.6.0 timechange_0.3.0     
+[28] cli_3.6.6             withr_3.0.3           magrittr_2.0.3       
+[31] rstudioapi_0.15.0     hms_1.1.3             lifecycle_1.0.5      
+[34] waldo_0.6.2           vctrs_0.7.4           evaluate_1.0.5       
+[37] glue_1.8.1            fansi_1.0.5           purrr_1.0.2          
+[40] tools_4.3.3           pkgconfig_2.0.3      
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================

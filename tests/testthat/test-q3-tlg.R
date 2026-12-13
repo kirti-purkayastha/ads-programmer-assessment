@@ -8,10 +8,18 @@ teae <- pharmaverseadam::adae
 teae <- teae[teae$TRTEMFL %in% "Y" & teae$USUBJID %in% adsl$USUBJID, ]
 tbl <- read.csv(out("ae_summary_table.csv"))
 
-# "n (pct%)" as gtsummary formats it
+# "n (pct%)" as gtsummary formats it: whole percent from 10% up, one
+# decimal below; halves round up (12.5% -> 13%), unlike sprintf().
+round_half_up <- function(x, digits) {
+  floor(x * 10^digits + 0.5 + 1e-9) / 10^digits
+}
 fmt <- function(n, denom) {
   p <- 100 * n / denom
-  pct <- ifelse(p >= 10 | p == 0, sprintf("%.0f", p), sprintf("%.1f", p))
+  pct <- ifelse(
+    p >= 10 | p == 0,
+    sprintf("%.0f", round_half_up(p, 0)),
+    sprintf("%.1f", round_half_up(p, 1))
+  )
   sprintf("%d (%s%%)", n, pct)
 }
 arms <- c(placebo = "Placebo", xanomeline_high = "Xanomeline High Dose",
@@ -31,7 +39,7 @@ test_that("overall TEAE row matches an independent count", {
   expect_identical(row$total, fmt(n_subj(teae), nrow(adsl)))
 })
 
-test_that("every SOC and term row matches an independent count", {
+test_that("every cell of every SOC and term row matches a recount", {
   for (i in seq_len(nrow(tbl))[tbl$row_level != "overall"]) {
     var <- tbl$row_level[i]
     rows <- teae[teae[[var]] == tbl$row_label[i], ]
@@ -41,9 +49,16 @@ test_that("every SOC and term row matches an independent count", {
       soc <- tail(tbl$row_label[above][tbl$row_level[above] == "AESOC"], 1)
       rows <- rows[rows$AESOC == soc, ]
     }
+    for (col in names(arms)) {
+      arm <- arms[[col]]
+      expect_identical(
+        tbl[[col]][i], fmt(n_subj(rows, arm), big_n(arm)),
+        info = paste(tbl$row_label[i], col)
+      )
+    }
     expect_identical(
       tbl$total[i], fmt(n_subj(rows), nrow(adsl)),
-      info = tbl$row_label[i]
+      info = paste(tbl$row_label[i], "total")
     )
   }
 })

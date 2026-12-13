@@ -1,5 +1,5 @@
 Script : question_1_sdtm/02_qc_compare_ds.R
-Run at : 2026-12-13 21:25:19 UTC
+Run at : 2026-12-13 21:49:36 UTC
 ==============================================================
 Records  - production: 850  reference: 850 
 Subjects - production: 306  reference: 306 
@@ -21,9 +21,8 @@ Per-variable agreement (records aligned on USUBJID + DSSEQ):
 
 QC RESULT: PASS - production DS matches pharmaversesdtm::ds on all requested variables.
 
-==============================================================
-Exit status: 0 (SUCCESS - no errors)
-==============================================================
+============================================================== 
+Session info (same R session as the script)
 R version 4.3.3 (2024-02-29)
 Platform: x86_64-pc-linux-gnu (64-bit)
 Running under: Ubuntu 24.04.5 LTS
@@ -41,5 +40,17 @@ tzcode source: system (glibc)
 attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
+other attached packages:
+[1] dplyr_1.2.1
+
 loaded via a namespace (and not attached):
-[1] compiler_4.3.3
+ [1] utf8_1.2.4            R6_2.6.1              tidyselect_1.2.1     
+ [4] magrittr_2.0.3        glue_1.8.1            tibble_3.2.1         
+ [7] pkgconfig_2.0.3       pharmaversesdtm_1.6.0 generics_0.1.3       
+[10] lifecycle_1.0.5       cli_3.6.6             fansi_1.0.5          
+[13] vctrs_0.7.4           withr_3.0.3           compiler_4.3.3       
+[16] pillar_1.9.0          rlang_1.3.0          
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================

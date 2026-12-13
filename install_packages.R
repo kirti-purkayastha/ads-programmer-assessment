@@ -2,7 +2,7 @@
 # Run once from the repository root:  Rscript install_packages.R
 pkgs <- c(
   "sdtm.oak", "admiral", "pharmaverseraw", "pharmaversesdtm", "pharmaverseadam",
-  "gtsummary", "gt", "ggplot2", "dplyr", "tidyr", "stringr", "forcats",
+  "gtsummary", "gt", "ggplot2", "dplyr", "tidyr", "stringr",
   "scales", "testthat", "lintr"
 )
 missing <- setdiff(pkgs, rownames(installed.packages()))

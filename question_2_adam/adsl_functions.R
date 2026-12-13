@@ -6,6 +6,8 @@
 #           cases (e.g. only seconds missing) that the study data lacks.
 # =============================================================================
 
+`%>%` <- dplyr::`%>%`
+
 #' AGEGR9 / AGEGR9N lookup for admiral::derive_vars_cat()
 #'
 #' Spec: "<18" = 1, "18 - 50" = 2, ">50" = 3, from DM.AGE. Conditions are
@@ -42,42 +44,37 @@ valid_dose <- rlang::expr(
 #' @param ex SDTM EX data.
 #' @return `ex` with EXSTDTM/EXSTTMF and EXENDTM/EXENTMF added.
 impute_ex_datetimes <- function(ex) {
-  ex |>
+  ex %>%
     admiral::derive_vars_dtm(
       dtc = EXSTDTC,
       new_vars_prefix = "EXST",
       highest_imputation = "h",
       time_imputation = "first",
       ignore_seconds_flag = FALSE # flag "S"; cleared below
-    ) |>
+    ) %>%
     admiral::derive_vars_dtm(
       dtc = EXENDTC,
       new_vars_prefix = "EXEN",
       highest_imputation = "h",
       time_imputation = "last",
       ignore_seconds_flag = FALSE
-    ) |>
+    ) %>%
     dplyr::mutate(
       EXSTTMF = dplyr::na_if(EXSTTMF, "S"),
       EXENTMF = dplyr::na_if(EXENTMF, "S")
     )
 }
 
-#' ARM values that mean the subject was never assigned to an arm
-#'
-#' SDTMIG 3.3+ leaves ARM null for such subjects and gives the reason in
-#' ARMNRS. This legacy CDISC pilot DM instead stores the reason in ARM itself
-#' (ARM = "Screen Failure"), so these values count as "ARM missing".
-#' "Not Treated" is not on the list: those subjects were randomized.
-arm_not_assigned <- c("Screen Failure", "Not Assigned")
-
 #' ITTFL: randomized flag
 #'
-#' Spec: "Y" if DM.ARM is not missing, else "N". ARM values in
-#' `arm_not_assigned` count as missing (see above).
+#' Spec: "Y" if DM.ARM is not missing, else "N". Implemented exactly as
+#' written. Note for the study team (raised as a spec query, not changed in
+#' code): this legacy CDISC pilot DM stores the 52 screen failures as
+#' ARM = "Screen Failure" rather than leaving ARM missing, so the rule as
+#' written flags them "Y" as well. create_adsl.R reports the count.
 #'
-#' @param arm Character vector of DM.ARM.
+#' @param arm Character vector of DM.ARM ("" counts as missing).
 #' @return Character vector of "Y"/"N".
 derive_ittfl <- function(arm) {
-  dplyr::if_else(!is.na(arm) & !arm %in% arm_not_assigned, "Y", "N")
+  dplyr::if_else(!is.na(arm) & arm != "", "Y", "N")
 }

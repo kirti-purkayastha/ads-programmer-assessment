@@ -15,6 +15,7 @@ from clinical_agent import (  # noqa: E402
     ClinicalTrialDataAgent,
     FilterSpec,
     MockSchemaLLM,
+    UnmappedQueryError,
     apply_filters,
 )
 
@@ -122,3 +123,40 @@ def test_default_llm_selection(monkeypatch):
     from langchain_openai import ChatOpenAI
 
     assert isinstance(ClinicalTrialDataAgent.default_llm(), ChatOpenAI)
+
+
+# --- OR within a column, and questions that cannot be mapped ---------------
+@pytest.mark.parametrize(
+    "question, column, values",
+    [
+        ("Subjects with headache or nausea", "AETERM", ["HEADACHE", "NAUSEA"]),
+        ("Who had mild or moderate events?", "AESEV", ["MILD", "MODERATE"]),
+        ("Subjects with heart problems", "AESOC", ["CARDIAC"]),
+    ],
+)
+def test_several_values_and_synonyms(agent, ae, question, column, values):
+    result = agent.ask(question)
+    assert [(f.target_column, f.values()) for f in result.spec.all_filters()] == [(column, values)]
+    if column == "AESOC":
+        mask = ae[column].str.contains("|".join(values))
+    else:
+        mask = ae[column].isin(values)
+    assert result.subject_ids == subjects(ae, mask)
+
+
+@pytest.mark.parametrize("question", ["Which subjects had diarrhea?", "Any wibble events?"])
+def test_unmappable_question_is_reported_not_zero(agent, question):
+    result = agent.ask(question)
+    assert result.mapped is False
+    assert result.n_subjects is None
+    assert "COULD NOT MAP" in str(result)
+
+
+def test_invented_value_from_llm_is_reported(ae):
+    """A real LLM that invents a value gets 'could not map', not 0 subjects."""
+    reply = json.dumps({"target_column": "AESEV", "filter_value": "LIFE THREATENING"})
+    agent = ClinicalTrialDataAgent(ae, llm=FakeListChatModel(responses=[reply]))
+    result = agent.ask("Who had life-threatening events?")
+    assert result.mapped is False
+    with pytest.raises(UnmappedQueryError):
+        apply_filters(ae, result.spec)

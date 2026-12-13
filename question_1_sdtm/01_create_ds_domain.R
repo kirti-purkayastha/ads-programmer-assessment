@@ -43,7 +43,9 @@ study_ct <- read.csv(
 # `collected_value` and `term_synonyms` (several values separated by ";").
 # The study_ct given in the brief does not list the spelling the eCRF uses for
 # four NCOMPLT reasons (e.g. eCRF "Completed" vs CT "Complete"), so those
-# spellings are added as collected values. The raw data is left untouched.
+# spellings are added as collected values. The raw data and sdtm_ct.csv are
+# left untouched. In production this would also be raised as a query to
+# whoever maintains the study CT, so the CT file itself gets corrected.
 extra_collected <- c(
   "COMPLETED"                   = "Completed",
   "SCREEN FAILURE"              = "Screen Failure",
@@ -202,7 +204,9 @@ ds <- ds %>%
 # 6. Identifiers and VISITNUM from the study's own SDTM data
 #    USUBJID comes from DM (raw PATNUM = DM SITEID-SUBJID) and VISITNUM from
 #    SV (Subject Visits), so neither the subject id format nor the visit
-#    schedule is hard-coded.
+#    schedule is hard-coded. The raw eCRF data has only the visit name, and
+#    the brief lists no visit schedule, so SV is the study's own source for
+#    VISITNUM (the pharmaverse data has no TV domain).
 # -----------------------------------------------------------------------------
 subject_keys <- dm %>%
   transmute(

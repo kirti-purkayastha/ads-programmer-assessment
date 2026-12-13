@@ -12,7 +12,6 @@
 suppressPackageStartupMessages({
   library(ggplot2)
   library(dplyr)
-  library(forcats)
   library(scales)
 })
 
@@ -41,7 +40,8 @@ p1 <- ggplot(sev_counts, aes(x = ACTARM, y = n_events, fill = AESEV)) +
     title = "AE severity distribution by treatment",
     x = "Treatment Arm",
     y = "Count of AEs",
-    fill = "Severity/Intensity"
+    fill = "Severity/Intensity",
+    caption = "Counts are AE records (events) in ADAE, all severities."
   )
 
 ggsave(file.path(out_dir, "ae_severity_by_treatment.png"), p1,
@@ -57,18 +57,30 @@ ggsave(file.path(out_dir, "ae_severity_by_treatment.png"), p1,
 # =============================================================================
 denom <- n_distinct(adae$USUBJID)
 
+# Exact (Clopper-Pearson) 95% CI for x subjects out of n
+clopper_pearson <- function(x, n) {
+  ci <- binom.test(x, n)$conf.int
+  c(ci_low = ci[1], ci_high = ci[2])
+}
+
+# Ranking: most subjects first; terms with the same count are ordered Z-A,
+# which reproduces the order in the sample output (APPLICATION SITE
+# IRRITATION above APPLICATION SITE DERMATITIS, both 21 subjects).
 top10 <- adae %>%
   distinct(USUBJID, AETERM) %>%   # one count per subject per term
   count(AETERM, name = "n_subj") %>%
-  slice_max(n_subj, n = 10, with_ties = FALSE) %>%
-  rowwise() %>%
+  arrange(desc(n_subj), desc(AETERM)) %>%
+  slice_head(n = 10) %>%
+  mutate(pct = n_subj / denom)
+
+ci <- t(vapply(top10$n_subj, clopper_pearson, numeric(2), n = denom))
+top10 <- top10 %>%
   mutate(
-    pct = n_subj / denom,
-    ci_low = binom.test(n_subj, denom)$conf.int[1],
-    ci_high = binom.test(n_subj, denom)$conf.int[2]
-  ) %>%
-  ungroup() %>%
-  mutate(AETERM = fct_reorder(AETERM, pct))  # most frequent at the top
+    ci_low = ci[, "ci_low"],
+    ci_high = ci[, "ci_high"],
+    # factor levels bottom-to-top: reverse of the ranking
+    AETERM = factor(AETERM, levels = rev(AETERM))
+  )
 
 cat("\nPlot 2 data - top 10 AEs (denominator =", denom, "subjects):\n")
 top10 %>%

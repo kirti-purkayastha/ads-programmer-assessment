@@ -44,12 +44,10 @@ test_that("start time imputation and TRTSTMF flag follow the spec", {
   expect_identical(out$EXSTTMF, c(NA, NA, "M", "H", NA))
 })
 
-test_that("ITTFL: Y when ARM populated; never-assigned counts as missing", {
+test_that("ITTFL: Y when ARM is populated, N when missing (as specified)", {
   expect_identical(
-    derive_ittfl(
-      c("Placebo", "Not Treated", NA, "Screen Failure", "Not Assigned")
-    ),
-    c("Y", "Y", "N", "N", "N")
+    derive_ittfl(c("Placebo", "Screen Failure", NA, "")),
+    c("Y", "Y", "N", "N")
   )
 })
 
@@ -62,10 +60,10 @@ test_that("ADSL: one record per DM subject with all requested variables", {
   expect_s3_class(adsl$LSTAVLDT, "Date")
 })
 
-test_that("ADSL: ITTFL agrees with the RANDOMIZED milestone in DS", {
-  ds <- pharmaversesdtm::ds
-  randomized <- unique(ds$USUBJID[ds$DSDECOD == "RANDOMIZED"])
-  expect_setequal(adsl$USUBJID[adsl$ITTFL == "Y"], randomized)
+test_that("ADSL: ITTFL is Y exactly where DM.ARM is populated", {
+  dm <- pharmaversesdtm::dm
+  populated <- dm$USUBJID[!is.na(dm$ARM) & dm$ARM != ""]
+  expect_setequal(adsl$USUBJID[adsl$ITTFL == "Y"], populated)
 })
 
 test_that("ADSL: treated have TRTSDTM; LSTAVLDT on/after last dose", {

@@ -14,3 +14,6 @@ __pycache__/
 
 # Personal notes, not part of the submission
 VIDEO_NOTES.md
+
+# testthat artefact left after a failed run
+testthat-problems.rds

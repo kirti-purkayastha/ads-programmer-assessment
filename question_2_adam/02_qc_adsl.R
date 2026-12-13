@@ -1,6 +1,6 @@
 # =============================================================================
 # Program : 02_qc_adsl.R
-# Purpose : Independent QC (double programming) of the four ADSL variables
+# Purpose : Self-QC (re-derivation by other means) of the four ADSL variables
 #           requested in Question 2. Each is re-derived from the SDTM source
 #           with plain dplyr/stringr, without {admiral}, and compared with
 #           the production ADSL saved by create_adsl.R.
@@ -38,7 +38,7 @@ qc <- dm %>%
       AGE < 18 ~ "<18", AGE <= 50 ~ "18 - 50", AGE > 50 ~ ">50"
     ),
     AGEGR9N = case_when(AGE < 18 ~ 1, AGE <= 50 ~ 2, AGE > 50 ~ 3),
-    ITTFL = if_else(!is.na(ARM) & ARM != "Screen Failure", "Y", "N")
+    ITTFL = if_else(is.na(ARM), "N", "Y")  # spec: Y if ARM is not missing
   )
 
 # --- TRTSDTM / TRTSTMF --------------------------------------------------------
@@ -112,7 +112,7 @@ n_diff <- vapply(vars, function(v) {
 for (v in vars) cat(sprintf("  %-9s %3d differences\n", v, n_diff[[v]]))
 
 if (all(n_diff == 0)) {
-  cat("\nQC RESULT: PASS - independent re-derivation matches ADSL for",
+  cat("\nQC RESULT: PASS - re-derivation without admiral matches ADSL for",
       "AGEGR9, AGEGR9N, TRTSDTM, TRTSTMF, ITTFL and LSTAVLDT.\n")
 } else {
   stop("QC RESULT: DIFFERENCES FOUND")

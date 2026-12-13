@@ -21,7 +21,11 @@ Flow:  Prompt -> LLM -> Parse (structured JSON) -> Execute (Pandas)
   ``target_column`` and ``filter_value``, plus optional
   ``additional_filters`` for questions with more than one condition.
 * Execute: ``apply_filters`` filters the AE dataframe and returns the number
-  of unique USUBJIDs and the IDs.
+  of unique USUBJIDs and the IDs. Values of one filter are combined with OR
+  ("headache or nausea"), different filters with AND. Every column and value
+  is first checked against the data; if something does not exist (an
+  uninterpretable question, or a value an LLM invented), the agent reports
+  "could not map" instead of a misleading 0.
 """
 
 from __future__ import annotations
@@ -72,7 +76,11 @@ AE_SCHEMA: dict[str, dict[str, Any]] = {
             "may be the key word of the class, e.g. CARDIAC."
         ),
         "match": "contains",
-        "synonyms": {},
+        "synonyms": {
+            "heart": ["CARDIAC"],
+            "stomach": ["GASTROINTESTINAL"],
+            "mental": ["PSYCHIATRIC"],
+        },
     },
     "AESER": {
         "label": "Serious Event",
@@ -317,9 +325,14 @@ class MockSchemaLLM(BaseChatModel):
         used = [False] * len(words)
 
         def take(col: str, vals: list[str]) -> None:
+            # Several values for one column ("headache or nausea") become one
+            # filter with a list of values: any of them matches.
             for f in filters:
                 if f["target_column"] == col:
-                    return  # one filter per column
+                    old = f["filter_value"]
+                    old = old if isinstance(old, list) else [old]
+                    f["filter_value"] = old + [v for v in vals if v not in old]
+                    return
             filters.append(
                 {"target_column": col, "filter_value": vals if len(vals) > 1 else vals[0]}
             )
@@ -361,20 +374,48 @@ class MockSchemaLLM(BaseChatModel):
 # ---------------------------------------------------------------------------
 # 3. Execution
 # ---------------------------------------------------------------------------
-def apply_filters(
-    ae: pd.DataFrame, spec: FilterSpec, schema: dict[str, dict[str, Any]] = AE_SCHEMA
-) -> tuple[int, list[str]]:
-    """Apply every filter in ``spec`` (AND) and return unique subjects.
+class UnmappedQueryError(ValueError):
+    """The LLM's filter does not correspond to anything in the data."""
 
-    Matching is case-insensitive. "exact" columns need a stored value to
-    equal one of the filter values. "contains" columns accept a filter value
-    that is part of the stored value.
+
+def check_filters(
+    ae: pd.DataFrame, spec: FilterSpec, schema: dict[str, dict[str, Any]] = AE_SCHEMA
+) -> None:
+    """Check every filter refers to a known column and values that exist.
+
+    Catches both an offline mock that could not interpret the question and a
+    real LLM inventing a value, so the agent says "could not map" instead of
+    answering a confident 0.
     """
-    mask = pd.Series(True, index=ae.index)
     for flt in spec.all_filters():
         col = flt.target_column
         if col not in schema or col not in ae.columns:
-            raise ValueError(f"Unknown column {col!r} returned by the LLM.")
+            raise UnmappedQueryError(f"column {col!r} is not in the AE schema")
+        stored = set(ae[col].dropna().astype(str).str.upper().str.strip())
+        for value in flt.values():
+            if schema[col]["match"] == "contains":
+                found = any(value in s for s in stored)
+            else:
+                found = value in stored
+            if not found:
+                raise UnmappedQueryError(f"no {col} value {value!r} exists in the data")
+
+
+def apply_filters(
+    ae: pd.DataFrame, spec: FilterSpec, schema: dict[str, dict[str, Any]] = AE_SCHEMA
+) -> tuple[int, list[str]]:
+    """Apply every filter in ``spec`` and return the unique subjects.
+
+    Filters on different columns are combined with AND; the values of one
+    filter with OR. Matching is case-insensitive. "exact" columns need a
+    stored value equal to a filter value; "contains" columns accept a filter
+    value that is part of the stored value. Raises UnmappedQueryError if a
+    column or value does not exist (see check_filters).
+    """
+    check_filters(ae, spec, schema)
+    mask = pd.Series(True, index=ae.index)
+    for flt in spec.all_filters():
+        col = flt.target_column
         series = ae[col].astype("string").str.upper().str.strip()
         values = flt.values()
         if schema[col]["match"] == "contains":
@@ -394,21 +435,34 @@ def _op(column: str) -> str:
 
 @dataclass
 class QueryResult:
+    """Answer to one question.
+
+    ``mapped`` is False when the question could not be translated into
+    filters on existing data; ``n_subjects`` is then None, not 0, and
+    ``message`` says why.
+    """
+
     question: str
     spec: FilterSpec
-    n_subjects: int
+    n_subjects: int | None
     subject_ids: list[str] = field(default_factory=list)
+    mapped: bool = True
+    message: str = ""
 
     def __str__(self) -> str:
         filters = " AND ".join(
             f"{f.target_column} {_op(f.target_column)} {f.values()}"
             for f in self.spec.all_filters()
         )
-        ids = ", ".join(self.subject_ids[:10]) + (" ..." if len(self.subject_ids) > 10 else "")
-        return (
+        head = (
             f"Q: {self.question}\n"
             f"   LLM JSON : {self.spec.model_dump_json(exclude_defaults=True)}\n"
-            f"   Filter   : {filters}\n"
+        )
+        if not self.mapped:
+            return head + f"   Result   : COULD NOT MAP QUESTION - {self.message}"
+        ids = ", ".join(self.subject_ids[:10]) + (" ..." if len(self.subject_ids) > 10 else "")
+        return (
+            head + f"   Filter   : {filters}\n"
             f"   Unique subjects: {self.n_subjects}\n"
             f"   USUBJIDs : {ids}"
         )
@@ -451,13 +505,13 @@ class ClinicalTrialDataAgent:
     def parse_question(self, question: str) -> FilterSpec:
         """Prompt -> LLM -> Parse: question to validated FilterSpec."""
         spec: FilterSpec = self.chain.invoke({"question": question})
-        for flt in spec.all_filters():
-            if flt.target_column not in self.schema:
-                raise ValueError(f"LLM returned unknown column {flt.target_column!r}")
         return spec
 
     def ask(self, question: str) -> QueryResult:
         """Full flow: parse the question, then filter the AE data."""
         spec = self.parse_question(question)
-        n, ids = apply_filters(self.ae, spec, self.schema)
+        try:
+            n, ids = apply_filters(self.ae, spec, self.schema)
+        except UnmappedQueryError as err:
+            return QueryResult(question, spec, None, [], mapped=False, message=str(err))
         return QueryResult(question, spec, n, ids)

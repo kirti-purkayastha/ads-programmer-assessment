@@ -19,13 +19,17 @@ run_r() {
     echo "Script : $script"
     echo "Run at : $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
     echo "=============================================================="
-    Rscript "$script"
+    # The script and sessionInfo() run in the same R session, so the log
+    # records the packages and versions that were actually loaded.
+    # sessionInfo() is reached only if the script finished without error.
+    Rscript -e "source('$script'); cat('\n'); cat(strrep('=', 62), '\n');
+      cat('Session info (same R session as the script)\n');
+      print(sessionInfo())"
     status=$?
     echo
     echo "=============================================================="
     echo "Exit status: $status $( [ $status -eq 0 ] && echo '(SUCCESS - no errors)' || echo '(FAILED)')"
     echo "=============================================================="
-    Rscript -e 'sessionInfo()'
     exit $status
   ) > "$log" 2>&1
   local status=$?
@@ -46,7 +50,12 @@ run_py() {
     echo
     echo "=============================================================="
     echo "Exit status: $status $( [ $status -eq 0 ] && echo '(SUCCESS - no errors)' || echo '(FAILED)')"
-    python3 --version
+    echo "=============================================================="
+    echo "Python and package versions (same interpreter as the run):"
+    python3 -c "import sys, importlib.metadata as m; print(sys.version)
+for p in ('pandas', 'pydantic', 'langchain-core', 'langchain-openai', 'pytest'):
+    try: print(f'{p:18} {m.version(p)}')
+    except m.PackageNotFoundError: print(f'{p:18} not installed')"
     exit $status
   ) > "$log" 2>&1
   local status=$?

@@ -1,5 +1,5 @@
 Script : question_2_adam/create_adsl.R
-Run at : 2026-12-13 21:25:20 UTC
+Run at : 2026-12-13 21:49:37 UTC
 ==============================================================
 ADSL records: 306 
 
@@ -8,13 +8,13 @@ AGEGR9 x AGEGR9N:
 1 18 - 50       2   1
 2     >50       3 305
 
-ITTFL by ARM (subjects with a RANDOMIZED record in DS: 254 )
+ITTFL by ARM:
                    ARM ITTFL  n
 1              Placebo     Y 86
-2       Screen Failure     N 52
+2       Screen Failure     Y 52
 3 Xanomeline High Dose     Y 84
 4  Xanomeline Low Dose     Y 84
-For comparison, a literal 'ARM is not NA' rule would flag 306 of 306 subjects as randomized, including the screen failures.
+Spec query: ITTFL = 'Y' for 306 subjects; DS has a RANDOMIZED record for 254 of them. The difference is the screen failures, whose ARM is 'Screen Failure' rather than missing.
 
 TRTSTMF (all EXSTDTC values are date-only, so the time is imputed -> 'H'):
   TRTSTMF   n
@@ -31,7 +31,7 @@ Requested variables, first 10 subjects:
 4  01-701-1033  74    >50       3  Xanomeline Low Dose     Y
 5  01-701-1034  77    >50       3 Xanomeline High Dose     Y
 6  01-701-1047  85    >50       3              Placebo     Y
-7  01-701-1057  59    >50       3       Screen Failure     N
+7  01-701-1057  59    >50       3       Screen Failure     Y
 8  01-701-1097  68    >50       3  Xanomeline Low Dose     Y
 9  01-701-1111  81    >50       3  Xanomeline Low Dose     Y
 10 01-701-1115  84    >50       3  Xanomeline Low Dose     Y
@@ -51,9 +51,8 @@ Saved:
   question_2_adam/output/adsl.rds
   question_2_adam/output/adsl.csv
 
-==============================================================
-Exit status: 0 (SUCCESS - no errors)
-==============================================================
+============================================================== 
+Session info (same R session as the script)
 R version 4.3.3 (2024-02-29)
 Platform: x86_64-pc-linux-gnu (64-bit)
 Running under: Ubuntu 24.04.5 LTS
@@ -71,5 +70,20 @@ tzcode source: system (glibc)
 attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
+other attached packages:
+[1] stringr_1.5.1         dplyr_1.2.1           pharmaversesdtm_1.6.0
+[4] admiral_1.6.1        
+
 loaded via a namespace (and not attached):
-[1] compiler_4.3.3
+ [1] vctrs_0.7.4      cli_3.6.6        knitr_1.52       rlang_1.3.0     
+ [5] xfun_0.63        stringi_1.8.3    otel_0.3.0       purrr_1.0.2     
+ [9] generics_0.1.3   glue_1.8.1       roxygen2_8.1.2   hms_1.1.3       
+[13] fansi_1.0.5      admiraldev_1.6.1 evaluate_1.0.5   tibble_3.2.1    
+[17] lifecycle_1.0.5  compiler_4.3.3   timechange_0.3.0 pkgconfig_2.0.3 
+[21] tidyr_1.3.1      R6_2.6.1         tidyselect_1.2.1 utf8_1.2.4      
+[25] pillar_1.9.0     magrittr_2.0.3   withr_3.0.3      tools_4.3.3     
+[29] lubridate_1.9.3  xml2_1.3.6      
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
