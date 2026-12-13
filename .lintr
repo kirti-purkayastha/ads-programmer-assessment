@@ -1,0 +1,7 @@
+linters: linters_with_defaults(
+    # Column names in dplyr/admiral code are evaluated inside data frames
+    # (non-standard evaluation), which object_usage_linter reports as
+    # undefined globals.
+    object_usage_linter = NULL
+  )
+encoding: "UTF-8"
