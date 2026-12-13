@@ -1,0 +1,36 @@
+Script : question_2_adam/02_qc_adsl.R
+Run at : 2026-12-13 21:25:37 UTC
+==============================================================
+Subjects compared: 306 
+
+  AGEGR9      0 differences
+  AGEGR9N     0 differences
+  TRTSDTM     0 differences
+  TRTSTMF     0 differences
+  ITTFL       0 differences
+  LSTAVLDT    0 differences
+
+QC RESULT: PASS - independent re-derivation matches ADSL for AGEGR9, AGEGR9N, TRTSDTM, TRTSTMF, ITTFL and LSTAVLDT.
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3

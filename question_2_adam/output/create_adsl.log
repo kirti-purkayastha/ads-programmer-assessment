@@ -1,0 +1,75 @@
+Script : question_2_adam/create_adsl.R
+Run at : 2026-12-13 21:25:20 UTC
+==============================================================
+ADSL records: 306 
+
+AGEGR9 x AGEGR9N:
+   AGEGR9 AGEGR9N   n
+1 18 - 50       2   1
+2     >50       3 305
+
+ITTFL by ARM (subjects with a RANDOMIZED record in DS: 254 )
+                   ARM ITTFL  n
+1              Placebo     Y 86
+2       Screen Failure     N 52
+3 Xanomeline High Dose     Y 84
+4  Xanomeline Low Dose     Y 84
+For comparison, a literal 'ARM is not NA' rule would flag 306 of 306 subjects as randomized, including the screen failures.
+
+TRTSTMF (all EXSTDTC values are date-only, so the time is imputed -> 'H'):
+  TRTSTMF   n
+1       H 254
+2    <NA>  52
+
+Subjects with TRTSDTM: 254  | with LSTAVLDT: 306 
+
+Requested variables, first 10 subjects:
+       USUBJID AGE AGEGR9 AGEGR9N                  ARM ITTFL
+1  01-701-1015  63    >50       3              Placebo     Y
+2  01-701-1023  64    >50       3              Placebo     Y
+3  01-701-1028  71    >50       3 Xanomeline High Dose     Y
+4  01-701-1033  74    >50       3  Xanomeline Low Dose     Y
+5  01-701-1034  77    >50       3 Xanomeline High Dose     Y
+6  01-701-1047  85    >50       3              Placebo     Y
+7  01-701-1057  59    >50       3       Screen Failure     N
+8  01-701-1097  68    >50       3  Xanomeline Low Dose     Y
+9  01-701-1111  81    >50       3  Xanomeline Low Dose     Y
+10 01-701-1115  84    >50       3  Xanomeline Low Dose     Y
+               TRTSDTM TRTSTMF             TRTEDTM   LSTAVLDT
+1  2014-01-02 00:00:00       H 2014-07-02 23:59:59 2014-07-02
+2  2012-08-05 00:00:00       H 2012-09-01 23:59:59 2013-02-18
+3  2013-07-19 00:00:00       H 2014-01-14 23:59:59 2014-01-14
+4  2014-03-18 00:00:00       H 2014-03-31 23:59:59 2014-09-15
+5  2014-07-01 00:00:00       H 2014-12-30 23:59:59 2014-12-30
+6  2013-02-12 00:00:00       H 2013-03-09 23:59:59 2013-07-28
+7                 <NA>    <NA>                <NA> 2013-12-20
+8  2014-01-01 00:00:00       H 2014-07-09 23:59:59 2014-07-09
+9  2012-09-07 00:00:00       H 2012-09-16 23:59:59 2013-02-22
+10 2012-11-30 00:00:00       H 2013-01-23 23:59:59 2013-05-20
+
+Saved:
+  question_2_adam/output/adsl.rds
+  question_2_adam/output/adsl.csv
+
+==============================================================
+Exit status: 0 (SUCCESS - no errors)
+==============================================================
+R version 4.3.3 (2024-02-29)
+Platform: x86_64-pc-linux-gnu (64-bit)
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+
+locale:
+[1] C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.3.3
