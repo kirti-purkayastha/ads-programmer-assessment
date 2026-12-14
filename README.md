@@ -11,6 +11,8 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 
 **Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 37 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
 
+**Video walkthrough:** [▶ Watch on YouTube](https://www.youtube.com/watch?v=j7ql1xN92ew) (2 minutes; the narration is AI-generated text-to-speech).
+
 **Jump to:** [How to run](#how-to-run) · [Q1 SDTM DS](#question-1--sdtm-ds-domain-sdtmoak) · [Q2 ADSL](#question-2--adam-adsl-admiral) · [Q3 TLG](#question-3--tlg-adverse-events-reporting) · [Q4 GenAI](#question-4--genai-clinical-data-assistant-python-bonus) · [Quality checks](#quality-checks)
 
 **Where the brief is ambiguous, the brief wins.** Data issues that a literal reading exposes are implemented as specified and raised as queries in the logs and below, not silently "fixed" (see ITTFL in Q2).
