@@ -1,5 +1,9 @@
 # Analytical Data Science Programmer – Coding Assessment
 
+[![Video walkthrough: click to play on YouTube](https://img.youtube.com/vi/j7ql1xN92ew/hqdefault.jpg)](https://www.youtube.com/watch?v=j7ql1xN92ew)
+
+*▶ 2-minute video walkthrough: click the image to play it on YouTube. The narration is AI-generated (text-to-speech).*
+
 Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and AE tables and figures (TLGs) with the Pharmaverse R packages, plus a GenAI clinical data assistant in Python.
 
 | # | Question | Main packages | Folder | Verified by |
@@ -10,8 +14,6 @@ Solutions to the four assessment questions: an SDTM domain, an ADaM dataset and 
 | 4 *(bonus)* | GenAI Clinical Data Assistant | LangChain, Pandas, Pydantic | [`question_4_python/`](question_4_python) | 37 pytest tests; replayed replies from a real LLM |
 
 **Status:** `bash run_all.sh` runs every program, QC and test suite, and all of them pass. There are 1,054 R test expectations (testthat) and 37 Python tests (pytest). Both `lintr` (R) and `ruff` (Python) report zero findings.
-
-**Video walkthrough:** [▶ Watch on YouTube](https://www.youtube.com/watch?v=j7ql1xN92ew) (2 minutes; the narration is AI-generated text-to-speech).
 
 **Jump to:** [How to run](#how-to-run) · [Q1 SDTM DS](#question-1--sdtm-ds-domain-sdtmoak) · [Q2 ADSL](#question-2--adam-adsl-admiral) · [Q3 TLG](#question-3--tlg-adverse-events-reporting) · [Q4 GenAI](#question-4--genai-clinical-data-assistant-python-bonus) · [Quality checks](#quality-checks)
 
